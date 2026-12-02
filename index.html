@@ -1,0 +1,2650 @@
+    <!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>Clock it — Study & Compete</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bg: '#070709',
+            card: '#101014',
+            border: '#222228',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #070709;
+      color: #f4f4f5;
+      background-image: 
+        radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.05), transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.05), transparent 35%);
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #070709; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+    .timer-ring-circle {
+      transition: stroke-dashoffset 0.35s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.4s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200 pb-16">
+
+  <!-- Vollbild-Canvas für Feuerwerk -->
+  <canvas id="fireworks-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- ========================================== -->
+  <!-- LOGIN & ACCOUNT OVERLAY                    -->
+  <!-- ========================================== -->
+  <div id="auth-overlay" style="visibility:hidden" class="fixed inset-0 z-40 flex items-center justify-center bg-[#070709]/95 backdrop-blur-xl p-4">
+    <div class="bg-card border border-border rounded-3xl p-7 max-w-sm w-full shadow-2xl relative overflow-hidden">
+      <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-56 h-56 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 text-center mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-emerald-400 flex items-center justify-center mx-auto mb-3 shadow-[0_0_25px_rgba(16,185,129,0.4)] text-zinc-950 font-extrabold text-xl font-mono">
+          ⏱
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">Clock <span class="text-emerald-400">it</span></h1>
+        <p class="text-xs text-zinc-400 mt-1">Logg dich ein oder erstelle deinen Account (E-Mail)</p>
+      </div>
+
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-4 relative z-10">
+        <div class="flex gap-1.5 p-1 bg-zinc-900 rounded-xl">
+          <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-lg text-xs font-semibold transition bg-emerald-500 text-zinc-950">Einloggen</button>
+          <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="flex-1 py-2 rounded-lg text-xs font-semibold transition bg-zinc-900 text-zinc-400">Registrieren</button>
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">E-Mail</label>
+          <input id="auth-email" type="email" required autocomplete="email" placeholder="name@beispiel.de" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+        </div>
+        <div id="auth-username-wrap" class="hidden">
+          <label class="block text-xs text-zinc-400 mb-1">Benutzername (3–20 Zeichen: a–z, 0–9, _)</label>
+          <input id="auth-username" type="text" maxlength="20" autocomplete="username" placeholder="z. B. lukas_1" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Passwort (mind. 8 Zeichen)</label>
+          <input id="auth-pin" type="password" required minlength="8" maxlength="64" autocomplete="current-password" placeholder="••••••••" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <div id="auth-register-extra" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">Studiengang-Vorlage (für neue Accounts)</label>
+          <select id="auth-preset" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-emerald-500">
+            <option value="maschinenbau">⚙️ Maschinenbau (Standard)</option>
+            <option value="medizin">🩺 Medizin</option>
+            <option value="jura">⚖️ Jura / Rechtswissenschaft</option>
+            <option value="info_bwl">💻 Informatik / BWL</option>
+            <option value="custom">✨ Leer starten (Eigene Fächer)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">Avatar wählen</label>
+          <div class="grid grid-cols-6 gap-1.5" id="avatar-picker">
+            <button type="button" onclick="selectAvatar('⚡')" data-avatar="⚡" class="avatar-btn py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-base">⚡</button>
+            <button type="button" onclick="selectAvatar('🚀')" data-avatar="🚀" class="avatar-btn py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-base">🚀</button>
+            <button type="button" onclick="selectAvatar('🦊')" data-avatar="🦊" class="avatar-btn py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-base">🦊</button>
+            <button type="button" onclick="selectAvatar('🦁')" data-avatar="🦁" class="avatar-btn py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-base">🦁</button>
+            <button type="button" onclick="selectAvatar('🧠')" data-avatar="🧠" class="avatar-btn py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-base">🧠</button>
+            <button type="button" onclick="selectAvatar('🍺')" data-avatar="🍺" class="avatar-btn py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-base">🍺</button>
+          </div>
+        </div>
+
+        </div>
+
+        <p id="auth-error" class="hidden text-xs text-red-400 text-center"></p>
+
+        <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition shadow-lg shadow-emerald-500/20">
+          Einloggen →
+        </button>
+        <button type="button" onclick="authForgot()" class="w-full text-[11px] text-zinc-500 hover:text-zinc-300">Passwort vergessen?</button>
+      </form>
+
+      <!-- Schnellwahl vorhandener lokaler Profile -->
+      <div id="existing-profiles-box" class="hidden mt-5 pt-4 border-t border-zinc-800/80 relative z-10">
+        <p class="text-[11px] text-zinc-500 mb-2 text-center">Bekannte Accounts:</p>
+        <div id="existing-profiles-list" class="flex flex-wrap justify-center gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: EIGENE FÄCHER VERWALTEN             -->
+  <!-- ========================================== -->
+  <div id="subjects-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-card border border-border rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold text-white">📚 Meine Fächer verwalten</h3>
+          <p class="text-xs text-zinc-400">Egal ob Maschinenbau, Medizin oder Jura – passe deine Fächer individuell an.</p>
+        </div>
+        <button onclick="closeSubjectsModal()" class="text-zinc-500 hover:text-zinc-200 text-sm">✕</button>
+      </div>
+
+      <!-- Neues Fach hinzufügen -->
+      <form onsubmit="addCustomSubject(event)" class="grid grid-cols-12 gap-2 pt-1">
+        <input id="new-sub-name" type="text" required maxlength="60" placeholder="Fachname (z. B. Anatomie, Zivilrecht...)" class="col-span-6 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+        <input id="new-sub-code" type="text" maxlength="6" placeholder="Kürzel (ANA)" class="col-span-3 bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+        <input id="new-sub-goal" type="number" step="0.5" min="1" max="40" value="6" placeholder="Ziel (h)" class="col-span-1 bg-zinc-900 border border-zinc-800 rounded-xl px-1.5 py-2 text-xs font-mono text-center text-white focus:outline-none focus:border-emerald-500" title="Wochenziel in Stunden">
+        <button type="submit" class="col-span-2 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold rounded-xl text-xs transition">+ Neu</button>
+      </form>
+
+      <!-- Vorlagen-Schnellwahl -->
+      <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-zinc-800/80">
+        <span class="text-[11px] text-zinc-500 mr-1">Vorlage laden:</span>
+        <button type="button" onclick="applySubjectPreset('maschinenbau')" class="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-300 transition">⚙️ Maschinenbau</button>
+        <button type="button" onclick="applySubjectPreset('medizin')" class="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-300 transition">🩺 Medizin</button>
+        <button type="button" onclick="applySubjectPreset('jura')" class="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-300 transition">⚖️ Jura</button>
+        <button type="button" onclick="applySubjectPreset('info_bwl')" class="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-300 transition">💻 Info / BWL</button>
+      </div>
+
+      <!-- Liste aktueller Fächer -->
+      <div id="custom-subjects-list" class="space-y-1.5 overflow-y-auto pr-1 flex-1 max-h-64">
+        <!-- Dynamisch per JS -->
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-zinc-800/80">
+        <button onclick="closeSubjectsModal()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-zinc-100 hover:bg-white text-zinc-950 transition">Fertig</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- CLOUD SETUP MODAL                          -->
+  <!-- ========================================== -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-card border border-border rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">☁️ Live-Cloud für Gruppe verbinden</h3>
+        <button onclick="closeCloudModal()" class="text-zinc-500 hover:text-zinc-200 text-sm">✕</button>
+      </div>
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        Trage hier eure kostenlose <strong>Firebase Realtime Database URL</strong> ein, damit sich euer Leaderboard, eure Accounts und der Gruppen-Stundenplan live zwischen allen Laptops synchronisieren:
+      </p>
+      <input id="cloud-url-input" type="url" placeholder="https://clock-it-xyz.europe-west1.firebasedatabase.app" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-emerald-500">
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button onclick="disconnectCloud()" class="px-3 py-2 rounded-xl text-xs text-zinc-400 hover:text-red-400 transition">Trennen</button>
+        <div class="flex gap-2">
+          <button onclick="closeCloudModal()" class="px-4 py-2 rounded-xl text-xs bg-zinc-900 text-zinc-300 border border-zinc-800">Abbrechen</button>
+          <button onclick="saveCloudUrl()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition">Verbinden & Syncen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Erfolgs-Modal nach abgelaufenem Timer -->
+  <div id="celebration-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-card border border-emerald-500/40 rounded-3xl p-8 max-w-sm w-full text-center shadow-[0_0_50px_rgba(16,185,129,0.2)]">
+      <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto mb-4 text-2xl">
+        🏆
+      </div>
+      <h3 class="text-xl font-bold text-white mb-2">Clocked it!</h3>
+      <p id="celebration-text" class="text-sm text-zinc-300 mb-6"></p>
+      <button onclick="closeCelebrationModal()" class="w-full py-2.5 px-6 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition">
+        Weiter
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Wochenplan-Block hinzufügen -->
+  <div id="plan-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-card border border-border rounded-3xl p-6 max-w-md w-full shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-base font-semibold text-white">Block zum Wochenplan hinzufügen</h3>
+        <button onclick="closePlanModal()" class="text-zinc-500 hover:text-zinc-200 text-sm">✕</button>
+      </div>
+      <form onsubmit="addPlannerItem(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Wochentag</label>
+            <select id="plan-day" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-blue-500">
+              <option value="Montag">Montag</option>
+              <option value="Dienstag">Dienstag</option>
+              <option value="Mittwoch">Mittwoch</option>
+              <option value="Donnerstag">Donnerstag</option>
+              <option value="Freitag">Freitag</option>
+              <option value="Samstag">Samstag</option>
+              <option value="Sonntag">Sonntag</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Startzeit</label>
+            <input id="plan-time" type="time" value="08:30" required class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Fach</label>
+          <select id="plan-subject" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-blue-500">
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Kategorie</label>
+            <select id="plan-type" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-blue-500">
+              <option value="Bibliothek">Bibliothek (Flexibel)</option>
+              <option value="Vorlesung">Vorlesung (Fest)</option>
+              <option value="Zentralübung">Zentralübung (Fest)</option>
+              <option value="Tutorübung">Tutorübung (Fest)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Dauer (Min)</label>
+            <input id="plan-duration" type="number" min="15" max="480" value="90" required class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closePlanModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition">
+            Abbrechen
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">
+            Speichern
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- HEADER & NAVIGATION                        -->
+  <!-- ========================================== -->
+  <header class="border-b border-border bg-card/80 backdrop-blur-xl sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+      
+      <!-- Brand & User Pill -->
+      <div class="flex items-center justify-between w-full lg:w-auto gap-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-emerald-400 flex items-center justify-center text-zinc-950 font-bold text-xs shadow-[0_0_12px_rgba(16,185,129,0.5)]">
+            ⏱
+          </div>
+          <h1 class="text-base font-extrabold tracking-tight text-white">Clock <span class="text-emerald-400">it</span></h1>
+        </div>
+
+        <!-- User Account, Subjects & Cloud Control -->
+        <div class="flex items-center gap-2">
+          <button onclick="openSubjectsModal()" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-300 flex items-center gap-1 transition" title="Eigene Fächer verwalten">
+            <span>📚</span>
+            <span class="hidden sm:inline">Fächer</span>
+          </button>
+
+          <button onclick="manualSync()" id="cloud-status-btn" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-400 flex items-center gap-1.5 transition" title="Cloud-Synchronisation für Leaderboard einrichten">
+            <span id="cloud-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
+            <span id="cloud-label">Lokal</span>
+          </button>
+
+          <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1">
+            <span id="header-avatar" class="text-xs">⚡</span>
+            <span id="header-username" class="text-xs font-semibold text-zinc-200">Gast</span>
+            <button onclick="logoutUser()" class="text-[11px] text-zinc-500 hover:text-zinc-200 ml-1" title="Account wechseln / Ausloggen">⇄</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Tab Navigation -->
+      <div class="flex flex-wrap items-center bg-zinc-900/90 p-1 rounded-xl border border-zinc-800/90 gap-1 w-full lg:w-auto">
+        <button onclick="switchTab('tracker')" id="tab-btn-tracker" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-zinc-800 text-white shadow-sm">
+          ⏱️ Fokus
+        </button>
+        <button onclick="switchTab('planner')" id="tab-btn-planner" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200">
+          📅 Wochenplan
+        </button>
+        <button onclick="switchTab('goals')" id="tab-btn-goals" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200">
+          🎯 Ziele & To-Dos
+        </button>
+        <button onclick="switchTab('leaderboard')" id="tab-btn-leaderboard" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200">
+          🏆 Leaderboard
+        </button>
+        <button onclick="switchTab('history')" id="tab-btn-history" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200">
+          📈 Historie
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: TIMER & WOCHENÜBERSICHT             -->
+    <!-- ========================================== -->
+    <div id="view-tracker" class="space-y-6">
+      
+      <!-- Clean Top KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="bg-card border border-border rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider">Gesamt</span>
+            <span id="kpi-goal-pct" class="text-[11px] font-mono text-emerald-400">0%</span>
+          </div>
+          <p id="kpi-total" class="text-2xl font-bold mt-1.5 font-mono text-white">0h 00m</p>
+          <div class="w-full h-1 bg-zinc-900 rounded-full overflow-hidden mt-2">
+            <div id="kpi-goal-bar" style="width: 0%" class="h-full bg-emerald-500 transition-all duration-500"></div>
+          </div>
+        </div>
+
+        <div class="bg-card border border-border rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-blue-400 uppercase tracking-wider">Vorlesung</span>
+            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+          </div>
+          <p id="kpi-vorlesung" class="text-2xl font-bold mt-1.5 font-mono text-zinc-100">0h 00m</p>
+          <div class="h-1"></div>
+        </div>
+
+        <div class="bg-card border border-border rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-purple-400 uppercase tracking-wider">Zentralübung</span>
+            <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+          </div>
+          <p id="kpi-zentral" class="text-2xl font-bold mt-1.5 font-mono text-zinc-100">0h 00m</p>
+          <div class="h-1"></div>
+        </div>
+
+        <div class="bg-card border border-border rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-amber-400 uppercase tracking-wider">Tutorübung</span>
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          </div>
+          <p id="kpi-tutor" class="text-2xl font-bold mt-1.5 font-mono text-zinc-100">0h 00m</p>
+          <div class="h-1"></div>
+        </div>
+
+        <div class="bg-card border border-border rounded-2xl p-4 flex flex-col justify-between col-span-2 sm:col-span-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-emerald-400 uppercase tracking-wider">Bibliothek</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          </div>
+          <p id="kpi-bibliothek" class="text-2xl font-bold mt-1.5 font-mono text-zinc-100">0h 00m</p>
+          <div class="h-1"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Linke Spalte: Fokus-Timer & Einklappbarer Nachtrag (5 Cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          
+          <!-- Fokus-Timer Card (Countdown + Stoppuhr) -->
+          <div id="timer-card" class="bg-card border border-border rounded-3xl p-6 relative overflow-hidden">
+            <div id="timer-ambient-glow" class="absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none transition-all duration-700"></div>
+
+            <div class="relative z-10">
+              <!-- Top Row: Modus-Schalter (Countdown vs. Stoppuhr) & Pause -->
+              <div class="flex items-center justify-between mb-4 gap-2">
+                <div class="flex items-center bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+                  <button type="button" id="mode-btn-countdown" onclick="setTimerMode('countdown')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-white shadow-sm transition">
+                    ⏳ Countdown
+                  </button>
+                  <button type="button" id="mode-btn-stopwatch" onclick="setTimerMode('stopwatch')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
+                    ⏱️ Stoppuhr
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button onclick="setBreakMode()" class="text-[11px] px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-cyan-400 border border-cyan-500/25 transition">
+                    ☕ 10m Pause
+                  </button>
+                  <span id="timer-status-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">Bereit</span>
+                </div>
+              </div>
+
+              <!-- Verknüpfter Wochenplan-Block Banner -->
+              <div id="linked-plan-banner" class="hidden mb-4 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-between text-xs text-blue-300">
+                <span id="linked-plan-text" class="truncate"></span>
+                <button onclick="unlinkPlanItem()" class="text-blue-400 hover:text-white ml-2">✕</button>
+              </div>
+
+              <!-- Fach & Kategorie Auswahl -->
+              <div class="space-y-2.5 mb-4">
+                <select id="timer-subject" class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-emerald-500 transition">
+                </select>
+                <div class="grid grid-cols-4 gap-1.5" id="timer-type-group">
+                  <button type="button" onclick="setTimerType('Bibliothek')" data-type="Bibliothek" class="timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 transition">Bibliothek</button>
+                  <button type="button" onclick="setTimerType('Tutorübung')" data-type="Tutorübung" class="timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 transition">Tutorüb.</button>
+                  <button type="button" onclick="setTimerType('Zentralübung')" data-type="Zentralübung" class="timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 transition">Zentralüb.</button>
+                  <button type="button" onclick="setTimerType('Vorlesung')" data-type="Vorlesung" class="timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 transition">Vorlesung</button>
+                </div>
+              </div>
+
+              <!-- Kreisrunder SVG Progress-Ring -->
+              <div class="relative w-52 h-52 mx-auto my-3 flex items-center justify-center">
+                <svg class="w-full h-full" viewBox="0 0 220 220">
+                  <circle cx="110" cy="110" r="96" fill="none" stroke="#1b1b22" stroke-width="8"></circle>
+                  <circle id="timer-ring" class="timer-ring-circle" cx="110" cy="110" r="96" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-dasharray="603.18" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                  <span id="timer-mode-label" class="text-[10px] uppercase tracking-widest text-emerald-400 font-semibold mb-1">Bibliothek</span>
+                  <div id="timer-display" class="text-4xl sm:text-5xl font-mono font-bold tracking-tight text-white">45:00</div>
+                  <p id="timer-planned-info" class="text-[11px] text-zinc-500 mt-1">45 Min</p>
+                </div>
+              </div>
+
+              <!-- Zeit-Presets (Nur im Countdown-Modus sichtbar) -->
+              <div id="timer-presets-row" class="flex items-center justify-center gap-1.5 mb-5">
+                <button onclick="setTimerMinutes(25)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">25m</button>
+                <button onclick="setTimerMinutes(45)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">45m</button>
+                <button onclick="setTimerMinutes(60)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">60m</button>
+                <button onclick="setTimerMinutes(90)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">90m</button>
+                <div class="flex items-center bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden">
+                  <input id="custom-minutes" type="number" min="1" max="360" placeholder="Min" class="w-12 bg-transparent px-2 py-1 text-xs text-zinc-200 focus:outline-none text-center">
+                  <button onclick="setCustomTimerMinutes()" class="px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">OK</button>
+                </div>
+              </div>
+
+              <!-- Stoppuhr-Info (Nur im Stoppuhr-Modus sichtbar) -->
+              <div id="stopwatch-info-row" class="hidden text-center text-xs text-zinc-400 mb-5 py-1">
+                Läuft im Hintergrund weiter – klicke unten auf <strong class="text-emerald-400">Zeit verbuchen</strong>, wenn du fertig bist.
+              </div>
+
+              <!-- Steuerung -->
+              <div class="grid grid-cols-3 gap-2.5">
+                <button id="timer-start-btn" onclick="toggleTimer()" class="col-span-2 py-2.5 px-4 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition shadow-lg shadow-emerald-500/20">
+                  ▶ Clock in
+                </button>
+                <button onclick="resetTimer()" class="col-span-1 py-2.5 px-3 rounded-xl font-medium text-sm bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition">
+                  Reset
+                </button>
+              </div>
+              <button id="timer-finish-early-btn" onclick="finishTimerEarly()" class="hidden w-full mt-2.5 py-2 px-4 rounded-xl font-medium text-xs bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition">
+                ✓ Bisherige Zeit verbuchen & beenden
+              </button>
+            </div>
+          </div>
+
+          <!-- Einklappbarer Manueller Nachtrag -->
+          <div class="bg-card border border-border rounded-2xl overflow-hidden">
+            <button onclick="toggleDrawer('manual-drawer')" class="w-full px-5 py-3.5 flex items-center justify-between text-xs font-medium text-zinc-300 hover:text-white transition">
+              <span>+ Einheit manuell nachtragen</span>
+              <span id="manual-drawer-icon" class="text-zinc-500">▾</span>
+            </button>
+            <div id="manual-drawer" class="hidden px-5 pb-5 pt-1 border-t border-zinc-800/60">
+              <form onsubmit="addManualSession(event)" class="space-y-3 mt-2">
+                <select id="manual-subject" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-blue-500">
+                </select>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <select id="manual-type" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-blue-500">
+                    <option value="Bibliothek">Bibliothek</option>
+                    <option value="Vorlesung">Vorlesung</option>
+                    <option value="Zentralübung">Zentralübung</option>
+                    <option value="Tutorübung">Tutorübung</option>
+                  </select>
+                  <input id="manual-minutes" type="number" min="1" max="600" value="90" placeholder="Minuten" required class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-blue-500">
+                </div>
+                <button type="submit" class="w-full py-2 px-4 rounded-xl font-semibold text-xs bg-zinc-100 hover:bg-white text-zinc-950 transition">
+                  Speichern
+                </button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Rechte Spalte: Fächer-Übersicht & Einklappbares Log (7 Cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          
+          <!-- Wochenübersicht pro Fach -->
+          <div class="bg-card border border-border rounded-3xl p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div class="flex items-center gap-2.5">
+                <h2 class="text-sm font-semibold text-white">Fächer-Übersicht</h2>
+                <button onclick="openSubjectsModal()" class="text-[11px] px-2 py-0.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-emerald-400 transition">
+                  + Fächer anpassen
+                </button>
+              </div>
+              <div class="flex items-center gap-3 text-[11px]">
+                <span class="flex items-center gap-1.5 text-zinc-400"><span class="w-2 h-2 rounded-full bg-blue-500"></span>VL</span>
+                <span class="flex items-center gap-1.5 text-zinc-400"><span class="w-2 h-2 rounded-full bg-purple-500"></span>ZÜ</span>
+                <span class="flex items-center gap-1.5 text-zinc-400"><span class="w-2 h-2 rounded-full bg-amber-500"></span>TÜ</span>
+                <span class="flex items-center gap-1.5 text-zinc-400"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Bib</span>
+              </div>
+            </div>
+
+            <div id="subjects-breakdown" class="space-y-4">
+              <!-- Dynamisch per JS -->
+            </div>
+          </div>
+
+          <!-- Kompakte Fußleiste: Log aufklappen & Woche archivieren -->
+          <div class="bg-card border border-border rounded-2xl overflow-hidden">
+            <div class="px-5 py-3 flex items-center justify-between">
+              <button onclick="toggleDrawer('log-drawer')" class="text-xs font-medium text-zinc-400 hover:text-zinc-200 flex items-center gap-2 transition">
+                <span>Verlauf & Einzelbuchungen</span>
+                <span id="log-count-badge" class="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-mono text-zinc-300">0</span>
+                <span id="log-drawer-icon" class="text-zinc-500">▾</span>
+              </button>
+              <button onclick="archiveCurrentWeek()" class="text-xs px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-medium transition">
+                📦 Woche abschließen
+              </button>
+            </div>
+            <div id="log-drawer" class="hidden px-5 pb-4 pt-2 border-t border-zinc-800/60">
+              <div id="session-log" class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                <!-- Dynamisch per JS -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: CLEAN WOCHENPLAN                    -->
+    <!-- ========================================== -->
+    <div id="view-planner" class="hidden space-y-4">
+      
+      <!-- Schlanke Toolbar inkl. Gruppen-Stundenplan Sync -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-card border border-border rounded-2xl px-5 py-3">
+        <div class="flex items-center gap-4 text-xs">
+          <span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2 h-2 rounded-full bg-blue-500"></span>VL</span>
+          <span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2 h-2 rounded-full bg-purple-500"></span>ZÜ</span>
+          <span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2 h-2 rounded-full bg-amber-500"></span>TÜ</span>
+          <span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Bib (Flexibel)</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="shareFixedSchedule()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition" title="Teilt deine festen VL/ZÜ/TÜ mit deinen Freunden">
+            📤 Plan mit Gruppe teilen
+          </button>
+          <button onclick="importFixedSchedule()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition" title="Lädt den festen VL/ZÜ/TÜ Stundenplan der Gruppe">
+            📥 Gruppen-Plan laden
+          </button>
+          <button onclick="resetPlannerForNewWeek()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition">
+            🔄 Neue Woche (Bib leeren)
+          </button>
+          <button onclick="openPlanModal()" class="text-xs px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold transition shadow-sm">
+            + Block
+          </button>
+        </div>
+      </div>
+
+      <!-- Wochenplan Raster (Montag - Sonntag) -->
+      <div id="planner-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-3">
+        <!-- Dynamisch per JS -->
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: WOCHENZIELE & TO-DOS (TABELLE)      -->
+    <!-- ========================================== -->
+    <div id="view-goals" class="hidden space-y-4">
+      <div class="bg-card border border-border rounded-3xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-sm font-semibold text-white">Wochenziele & Aufgaben pro Fach</h2>
+            <button onclick="openSubjectsModal()" class="text-xs px-2.5 py-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-emerald-400 transition">
+              📚 Fächer bearbeiten
+            </button>
+          </div>
+          <button onclick="clearCompletedTodos()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition">
+            ✓ Erledigte To-Dos entfernen
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <th class="py-3 px-4 w-1/4">Fach</th>
+                <th class="py-3 px-4 w-32">Wochenziel</th>
+                <th class="py-3 px-4 w-1/4">Fortschritt</th>
+                <th class="py-3 px-4">To-Dos</th>
+              </tr>
+            </thead>
+            <tbody id="goals-table-body" class="divide-y divide-zinc-800/60 text-sm">
+              <!-- Dynamisch per JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: LEADERBOARD (FREUNDES-RANKING)      -->
+    <!-- ========================================== -->
+    <div id="view-leaderboard" class="hidden space-y-6">
+      
+      <!-- Leaderboard Header & Modus-Umschalter -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border rounded-3xl p-5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl">
+            🏆
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-white">Clock it — Leaderboard</h2>
+            <p id="lb-subtitle" class="text-xs text-zinc-400">Studiengangsübergreifendes Ranking deiner Gruppe</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+            <button onclick="setLeaderboardMetric('bib')" id="lb-btn-bib" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-zinc-950 transition">
+              🔥 Pure Bib-Zeit
+            </button>
+            <button onclick="setLeaderboardMetric('total')" id="lb-btn-total" class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition">
+              ⏱️ Gesamtzeit
+            </button>
+          </div>
+          <button onclick="syncWithCloud(true)" class="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition" title="Leaderboard jetzt aktualisieren">
+            🔄
+          </button>
+        </div>
+      </div>
+
+      <!-- Top 3 Podium -->
+      <div id="leaderboard-podium" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- Dynamisch per JS -->
+      </div>
+
+      <!-- Komplette Rangliste -->
+      <div class="bg-card border border-border rounded-3xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold text-white">Alle Teilnehmer</h3>
+          <span class="text-[11px] text-zinc-500">Live-Update bei jeder gebuchten Session</span>
+        </div>
+        <div id="leaderboard-list" class="space-y-2.5">
+          <!-- Dynamisch per JS -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 5: WOCHEN-HISTORIE & BACKUP            -->
+    <!-- ========================================== -->
+    <div id="view-history" class="hidden space-y-6">
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-card border border-border rounded-2xl p-5">
+          <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Archivierte Wochen</p>
+          <p id="hist-weeks-count" class="text-2xl font-bold font-mono text-white mt-1">0</p>
+        </div>
+        <div class="bg-card border border-border rounded-2xl p-5">
+          <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Semester-Gesamtzeit</p>
+          <p id="hist-total-hours" class="text-2xl font-bold font-mono text-emerald-400 mt-1">0h 00m</p>
+        </div>
+        <div class="bg-card border border-border rounded-2xl p-5 flex flex-col justify-between">
+          <span class="text-[11px] text-zinc-400 uppercase tracking-wider">Daten-Backup</span>
+          <div class="flex items-center gap-2 mt-2">
+            <button onclick="exportBackup()" class="flex-1 py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition">
+              ⬇ Backup speichern
+            </button>
+            <label class="flex-1 py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition text-center cursor-pointer">
+              ⬆ Einspielen
+              <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+            </label>
+          </div>
+          <div class="flex items-center gap-2 mt-2">
+            <button onclick="exportMyDataExcel()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-xs font-medium text-emerald-300 transition">📊 Als Excel herunterladen</button>
+            <button onclick="deleteMyAccount()" class="py-2 px-3 rounded-xl bg-zinc-900 hover:bg-red-950 border border-zinc-800 text-xs text-red-400 transition" title="Konto und alle Daten löschen">🗑</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-card border border-border rounded-3xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-white">Wochen-Archiv</h2>
+          <button onclick="archiveCurrentWeek()" class="text-xs px-3 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 font-semibold hover:bg-emerald-400 transition">
+            + Aktuelle Woche archivieren
+          </button>
+        </div>
+        <div id="history-list" class="space-y-3">
+          <!-- Dynamisch per JS -->
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+    // ============================================================================
+    // OPTIONAL: HIER EURE FIREBASE REALTIME DATABASE URL FEST EINTRAGEN
+    // ============================================================================
+    const DEFAULT_CLOUD_URL = ""; 
+
+    // ==========================================
+    // 1. STUDIENGANG-VORLAGEN & DYNAMISCHE FÄCHER
+    // ==========================================
+    const SUBJECT_PRESETS = {
+      maschinenbau: {
+        subjects: [
+          "Höhere Mathematik",
+          "Technische Mechanik",
+          "Werkstoffkunde",
+          "Nachhaltige Produktionstechnik und Produktionsentstehung",
+          "CAx",
+          "Informatik",
+          "Ethik"
+        ],
+        codes: {
+          "Höhere Mathematik": "HM",
+          "Technische Mechanik": "TM",
+          "Werkstoffkunde": "WK",
+          "Nachhaltige Produktionstechnik und Produktionsentstehung": "NPP",
+          "CAx": "CAx",
+          "Informatik": "INF",
+          "Ethik": "ETH"
+        },
+        goals: {
+          "Höhere Mathematik": 8,
+          "Technische Mechanik": 8,
+          "Werkstoffkunde": 5,
+          "Nachhaltige Produktionstechnik und Produktionsentstehung": 4,
+          "CAx": 4,
+          "Informatik": 6,
+          "Ethik": 2
+        }
+      },
+      medizin: {
+        subjects: ["Anatomie", "Physiologie", "Biochemie", "Histologie", "Klinik & Untersuchungskurs", "Psychologie / Soziologie"],
+        codes: { "Anatomie": "ANA", "Physiologie": "PHYS", "Biochemie": "BC", "Histologie": "HIST", "Klinik & Untersuchungskurs": "KLIN", "Psychologie / Soziologie": "PSYCH" },
+        goals: { "Anatomie": 10, "Physiologie": 8, "Biochemie": 8, "Histologie": 5, "Klinik & Untersuchungskurs": 4, "Psychologie / Soziologie": 3 }
+      },
+      jura: {
+        subjects: ["Zivilrecht (BGB)", "Strafrecht", "Öffentliches Recht", "Staatsorganisationsrecht", "Grundrechte", "Falltraining & Klausurenkurs"],
+        codes: { "Zivilrecht (BGB)": "BGB", "Strafrecht": "StR", "Öffentliches Recht": "ÖR", "Staatsorganisationsrecht": "StaatsR", "Grundrechte": "GR", "Falltraining & Klausurenkurs": "FALL" },
+        goals: { "Zivilrecht (BGB)": 10, "Strafrecht": 7, "Öffentliches Recht": 8, "Staatsorganisationsrecht": 4, "Grundrechte": 4, "Falltraining & Klausurenkurs": 6 }
+      },
+      info_bwl: {
+        subjects: ["Programmierung & Algorithmen", "Lineare Algebra / Analysis", "Datenbanken", "BWL / Accounting", "Mikro- & Makroökonomie", "Wahlmodul / Projekt"],
+        codes: { "Programmierung & Algorithmen": "ALGO", "Lineare Algebra / Analysis": "MATH", "Datenbanken": "DB", "BWL / Accounting": "BWL", "Mikro- & Makroökonomie": "VWL", "Wahlmodul / Projekt": "PROJ" },
+        goals: { "Programmierung & Algorithmen": 8, "Lineare Algebra / Analysis": 8, "Datenbanken": 5, "BWL / Accounting": 6, "Mikro- & Makroökonomie": 5, "Wahlmodul / Projekt": 4 }
+      },
+      custom: {
+        subjects: ["Allgemeines Selbststudium"],
+        codes: { "Allgemeines Selbststudium": "STUD" },
+        goals: { "Allgemeines Selbststudium": 10 }
+      }
+    };
+
+    const TYPE_SHORT = {
+      "Vorlesung": "VL",
+      "Zentralübung": "ZÜ",
+      "Tutorübung": "TÜ",
+      "Bibliothek": "Bib"
+    };
+
+    const DAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+
+    // Dynamische Fächer-Variablen pro eingeloggt. User
+    let userSubjects = [...SUBJECT_PRESETS.maschinenbau.subjects];
+    let userSubjectCodes = { ...SUBJECT_PRESETS.maschinenbau.codes };
+
+    // Account & App State
+    let currentUser = null;
+    let selectedAvatar = '⚡';
+    let cloudUrl = localStorage.getItem('clockit_cloud_url') || DEFAULT_CLOUD_URL;
+    let leaderboardMetric = 'bib';
+    let allUsersLeaderboard = {};
+
+    // Nutzer-spezifische Daten im Speicher
+    let sessions = [];
+    let plannerItems = [];
+    let subjectGoals = { ...SUBJECT_PRESETS.maschinenbau.goals };
+    let subjectTodos = {};
+    let weekHistory = [];
+
+    // Timer & Stoppuhr State (inkl. Background-Tab Zeitstempel)
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 96;
+    let timerMode = 'countdown'; // 'countdown' oder 'stopwatch'
+    let timerPlannedSeconds = 45 * 60;
+    let timerRemainingSeconds = 45 * 60;
+    let stopwatchElapsedSeconds = 0;
+    let timerInterval = null;
+    let timerRunning = false;
+    let timerLastTick = null; // Echter Zeitstempel gegen Browser-Tab-Drosselung
+    let selectedTimerType = 'Bibliothek';
+    let isBreakMode = false;
+    let linkedPlannerId = null;
+
+    function getSubjectCode(sub) {
+      if (userSubjectCodes && userSubjectCodes[sub]) return userSubjectCodes[sub];
+      if (SUBJECT_PRESETS.maschinenbau.codes[sub]) return SUBJECT_PRESETS.maschinenbau.codes[sub];
+      const words = sub.trim().split(/[\s/-]+/);
+      if (words.length >= 2) {
+        return words.map(w => w[0]).join('').toUpperCase().slice(0, 4);
+      }
+      return sub.slice(0, 3).toUpperCase();
+    }
+
+    // ==========================================
+    // 2. ACCOUNT-, LOGIN- & FÄCHER-SYSTEM
+    // ==========================================
+    function simpleHash(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return String(Math.abs(hash));
+    }
+
+    function selectAvatar(emoji) {
+      selectedAvatar = emoji;
+      document.querySelectorAll('.avatar-btn').forEach(btn => {
+        if (btn.dataset.avatar === emoji) {
+          btn.className = 'avatar-btn py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-base';
+        } else {
+          btn.className = 'avatar-btn py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-base';
+        }
+      });
+    }
+
+    function getLocalAccounts() {
+      return JSON.parse(localStorage.getItem('clockit_accounts_v1')) || {};
+    }
+
+    function saveLocalAccounts(accounts) {
+      localStorage.setItem('clockit_accounts_v1', JSON.stringify(accounts));
+    }
+
+    let authMode = 'login';
+    function setAuthMode(m) {
+      authMode = m;
+      document.getElementById('auth-username-wrap').classList.toggle('hidden', m !== 'register');
+      document.getElementById('auth-username').required = (m === 'register');
+      document.getElementById('auth-register-extra').classList.toggle('hidden', m !== 'register');
+      document.getElementById('auth-submit-btn').textContent = m === 'register' ? 'Account erstellen →' : 'Einloggen →';
+      document.getElementById('auth-pin').autocomplete = m === 'register' ? 'new-password' : 'current-password';
+      ['login', 'register'].forEach(x => {
+        document.getElementById('auth-tab-' + x).className = 'flex-1 py-2 rounded-lg text-xs font-semibold transition ' + (x === m ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-900 text-zinc-400');
+      });
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+    function revealAuth() { document.getElementById('auth-overlay').style.visibility = ''; }
+    function authError(msg) {
+      const el = document.getElementById('auth-error');
+      el.textContent = msg; el.classList.remove('hidden'); revealAuth();
+    }
+    function friendlyAuthError(e) {
+      const m = {
+        'auth/invalid-credential': 'E-Mail oder Passwort falsch.',
+        'auth/user-not-found': 'E-Mail oder Passwort falsch.',
+        'auth/wrong-password': 'E-Mail oder Passwort falsch.',
+        'auth/email-already-in-use': 'Diese E-Mail ist bereits registriert.',
+        'auth/invalid-email': 'Ungültige E-Mail-Adresse.',
+        'auth/weak-password': 'Passwort zu schwach (mind. 8 Zeichen).',
+        'auth/too-many-requests': 'Zu viele Versuche. Bitte später erneut probieren.',
+        'auth/network-request-failed': 'Keine Verbindung. Bist du online?'
+      };
+      return m[e.code] || e.message || 'Unbekannter Fehler';
+    }
+    async function authForgot() {
+      const email = document.getElementById('auth-email').value.trim();
+      if (!window.ACC) return authError('Cloud nicht erreichbar. Online sein und neu laden.');
+      if (!email) return authError('Bitte zuerst deine E-Mail eintragen.');
+      try { await ACC.resetPassword(email); authError('Wenn die E-Mail existiert, wurde ein Link zum Zurücksetzen gesendet.'); }
+      catch (e) { authError(friendlyAuthError(e)); }
+    }
+
+    function buildNewAccount(key, username, avatar, presetKey) {
+      const preset = SUBJECT_PRESETS[presetKey] || SUBJECT_PRESETS.maschinenbau;
+      const legacySessions = JSON.parse(localStorage.getItem('study_sessions_v1')) || [];
+      const legacyPlanner = JSON.parse(localStorage.getItem('study_planner_v1')) || [];
+      const legacyGoals = JSON.parse(localStorage.getItem('study_goals_v2')) || preset.goals;
+      const legacyTodos = JSON.parse(localStorage.getItem('study_todos_v2')) || {};
+      const legacyHistory = JSON.parse(localStorage.getItem('study_history_v2')) || [];
+      const alreadyMigrated = localStorage.getItem('clockit_migrated_v1');
+      localStorage.setItem('clockit_migrated_v1', 'true');
+      return {
+        key, username, avatar,
+        subjects: [...preset.subjects],
+        subjectCodes: { ...preset.codes },
+        sessions: !alreadyMigrated ? legacySessions : [],
+        plannerItems: !alreadyMigrated ? legacyPlanner : [],
+        subjectGoals: !alreadyMigrated ? legacyGoals : { ...preset.goals },
+        subjectTodos: !alreadyMigrated ? legacyTodos : {},
+        weekHistory: !alreadyMigrated ? legacyHistory : []
+      };
+    }
+
+    function finishLogin(uid, key, username, avatar) {
+      currentUser = { key, username, avatar, uid };
+      localStorage.setItem('clockit_active_user', JSON.stringify(currentUser));
+      loadUserDataIntoMemory(getLocalAccounts()[key]);
+      document.getElementById('auth-overlay').classList.add('hidden');
+      revealAuth();
+      updateHeaderProfile();
+      renderAll();
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!window.ACC) return authError('Cloud nicht erreichbar. Online sein und Seite neu laden.');
+      const email = document.getElementById('auth-email').value.trim();
+      const pw = document.getElementById('auth-pin').value;
+      const btn = document.getElementById('auth-submit-btn');
+      btn.disabled = true;
+      document.getElementById('auth-error').classList.add('hidden');
+      try {
+        if (authMode === 'register') {
+          const uname = document.getElementById('auth-username').value.trim();
+          window.__registering = true;
+          const user = await ACC.register(email, uname, pw);
+          const key = uname.toLowerCase();
+          const accounts = getLocalAccounts();
+          // Vorhandenes lokales Profil gleichen Namens wird übernommen (Migration)
+          if (!accounts[key]) accounts[key] = buildNewAccount(key, uname, selectedAvatar, document.getElementById('auth-preset').value || 'maschinenbau');
+          delete accounts[key].pinHash;
+          saveLocalAccounts(accounts);
+          finishLogin(user.uid, key, accounts[key].username || uname, accounts[key].avatar || selectedAvatar);
+        } else {
+          await ACC.login(email, pw); // handleCloudUser übernimmt den Rest
+        }
+      } catch (err) {
+        authError(friendlyAuthError(err));
+      } finally {
+        window.__registering = false;
+        btn.disabled = false;
+      }
+    }
+
+    // Wird vom Firebase-Modul bei jedem Login-Statuswechsel aufgerufen
+    async function handleCloudUser(user) {
+      if (window.__registering) return;
+      if (!user) {
+        currentUser = null;
+        document.getElementById('auth-overlay').classList.remove('hidden');
+        revealAuth();
+        return;
+      }
+      const saved = JSON.parse(localStorage.getItem('clockit_active_user') || 'null');
+      let key, uname, avatar, cloudAcc = null;
+      try {
+        const prof = await ACC.getMyProfile();
+        cloudAcc = await ACC.loadData('account');
+        key = prof.username;
+        uname = (cloudAcc && cloudAcc.username) || prof.username;
+        avatar = (cloudAcc && cloudAcc.avatar) || selectedAvatar;
+      } catch (e) {
+        if (saved && saved.uid === user.uid) { key = saved.key; uname = saved.username; avatar = saved.avatar; }
+        else return authError('Daten konnten nicht geladen werden. Bist du online?');
+      }
+      const accounts = getLocalAccounts();
+      const loc = accounts[key];
+      const localNewer = loc && ((loc.publicStats && loc.publicStats.updatedAt) || 0) > ((cloudAcc && cloudAcc.publicStats && cloudAcc.publicStats.updatedAt) || 0);
+      if (cloudAcc && !localNewer) accounts[key] = { ...cloudAcc, key, username: uname };
+      else if (!loc) accounts[key] = buildNewAccount(key, uname, avatar, 'maschinenbau');
+      delete accounts[key].pinHash;
+      saveLocalAccounts(accounts);
+      finishLogin(user.uid, key, uname, accounts[key].avatar || avatar);
+    }
+
+    async function exportMyDataExcel() {
+      if (!currentUser) return;
+      if (!window.ACC) return alert('Excel-Export braucht eine Verbindung zum Laden der Bibliothek.');
+      const a = getLocalAccounts()[currentUser.key] || {};
+      const data = {
+        Sessions: a.sessions || [],
+        Wochenplan: a.plannerItems || [],
+        Faecher: (a.subjects || []).map(f => ({ Fach: f, Kuerzel: (a.subjectCodes || {})[f] || '', 'Wochenziel (h)': (a.subjectGoals || {})[f] ?? '' })),
+        Wochenverlauf: a.weekHistory || [],
+        Aufgaben: Object.entries(a.subjectTodos || {}).flatMap(([f, l]) => (l || []).map(t => (t && typeof t === 'object') ? { Fach: f, ...t } : { Fach: f, Aufgabe: t }))
+      };
+      let profile = { username: currentUser.username };
+      try { if (ACC.currentUser()) profile = await ACC.getMyProfile(); } catch (e) {}
+      try { await ACC.exportToExcel(data, profile, `clockit-daten-${currentUser.key}-${new Date().toISOString().slice(0, 10)}.xlsx`); }
+      catch (e) { alert(e.message); }
+    }
+
+    async function deleteMyAccount() {
+      if (!window.ACC || !ACC.currentUser()) return alert('Konto löschen geht nur online und eingeloggt.');
+      if (!confirm('Konto und ALLE Daten endgültig löschen? Das kann nicht rückgängig gemacht werden.')) return;
+      const key = currentUser.key;
+      try { await ACC.deleteAccount(); }
+      catch (e) {
+        return alert(e.code === 'auth/requires-recent-login' ? 'Bitte kurz ausloggen, neu einloggen und dann sofort nochmal löschen.' : 'Löschen fehlgeschlagen: ' + e.message);
+      }
+      const accs = getLocalAccounts(); delete accs[key]; saveLocalAccounts(accs);
+      localStorage.removeItem('clockit_active_user');
+      location.reload();
+    }
+
+    function loadUserDataIntoMemory(accData) {
+      userSubjects = (accData.subjects && accData.subjects.length > 0)
+        ? [...accData.subjects]
+        : [...SUBJECT_PRESETS.maschinenbau.subjects];
+      userSubjectCodes = accData.subjectCodes || { ...SUBJECT_PRESETS.maschinenbau.codes };
+      sessions = accData.sessions || [];
+      plannerItems = accData.plannerItems || [];
+      subjectGoals = accData.subjectGoals || { ...SUBJECT_PRESETS.maschinenbau.goals };
+      subjectTodos = accData.subjectTodos || {};
+      weekHistory = accData.weekHistory || [];
+
+      // Sicherstellen, dass gebuchte Fächer aus Sessions/Wochenplan immer in userSubjects enthalten sind
+      sessions.forEach(s => {
+        if (s.subject && !userSubjects.includes(s.subject)) userSubjects.push(s.subject);
+      });
+      plannerItems.forEach(p => {
+        if (p.subject && !userSubjects.includes(p.subject)) userSubjects.push(p.subject);
+      });
+
+      userSubjects.forEach(sub => {
+        if (!subjectTodos[sub]) subjectTodos[sub] = [];
+        if (typeof subjectGoals[sub] === 'undefined') subjectGoals[sub] = 5;
+        if (!userSubjectCodes[sub]) userSubjectCodes[sub] = getSubjectCode(sub);
+      });
+
+      populateSubjectDropdowns();
+    }
+
+    function persistCurrentUserData() {
+      if (!currentUser) return;
+      const accounts = getLocalAccounts();
+      const stats = getCombinedStats();
+
+      let activeStatus = null;
+      if (timerRunning && !isBreakMode) {
+        const sub = document.getElementById('timer-subject').value;
+        const modeIcon = timerMode === 'stopwatch' ? '⏱️' : '⏳';
+        activeStatus = `${modeIcon} ${getSubjectCode(sub)} (${TYPE_SHORT[selectedTimerType] || selectedTimerType})`;
+      }
+
+      accounts[currentUser.key] = {
+        key: currentUser.key,
+        username: currentUser.username,
+        avatar: currentUser.avatar,
+        subjects: userSubjects,
+        subjectCodes: userSubjectCodes,
+        sessions,
+        plannerItems,
+        subjectGoals,
+        subjectTodos,
+        weekHistory,
+        publicStats: {
+          username: currentUser.username,
+          avatar: currentUser.avatar,
+          totalMins: stats.total,
+          bibMins: stats.bibliothek,
+          vlMins: stats.vorlesung,
+          zuMins: stats.zentral,
+          tuMins: stats.tutor,
+          activeStatus,
+          updatedAt: Date.now()
+        }
+      };
+
+      saveLocalAccounts(accounts);
+      syncWithCloud(false);
+    }
+
+    function logoutUser() {
+      if (timerRunning) pauseTimer();
+      const pushed = pushToCloud();
+      pushed.finally(() => { if (window.ACC) ACC.logout().catch(() => {}); });
+      currentUser = null;
+      localStorage.removeItem('clockit_active_user');
+      renderExistingProfileButtons();
+      document.getElementById('auth-pin').value = '';
+      document.getElementById('auth-overlay').classList.remove('hidden');
+    }
+
+    function renderExistingProfileButtons() {
+      const _pb = document.getElementById('existing-profiles-box'); if (_pb) _pb.classList.add('hidden');
+      return;
+      const accounts = getLocalAccounts();
+      const keys = Object.keys(accounts);
+      const box = document.getElementById('existing-profiles-box');
+      const list = document.getElementById('existing-profiles-list');
+
+      if (keys.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      list.innerHTML = keys.map(k => {
+        const acc = accounts[k];
+        return `
+          <button type="button" onclick="fillAuthUser('${acc.username}', '${acc.avatar || '⚡'}')" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-200 flex items-center gap-1.5 transition">
+            <span>${acc.avatar || '⚡'}</span>
+            <span>${acc.username}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function fillAuthUser(name, avatar) {
+      document.getElementById('auth-username').value = name;
+      selectAvatar(avatar);
+      document.getElementById('auth-pin').focus();
+    }
+
+    function updateHeaderProfile() {
+      if (!currentUser) return;
+      document.getElementById('header-avatar').textContent = currentUser.avatar;
+      document.getElementById('header-username').textContent = currentUser.username;
+    }
+
+    // Fächer-Verwaltung Modal Funktionen
+    function openSubjectsModal() {
+      renderCustomSubjectsList();
+      document.getElementById('subjects-modal').classList.remove('hidden');
+    }
+
+    function closeSubjectsModal() {
+      document.getElementById('subjects-modal').classList.add('hidden');
+    }
+
+    function renderCustomSubjectsList() {
+      const listEl = document.getElementById('custom-subjects-list');
+      listEl.innerHTML = userSubjects.map((sub, idx) => `
+        <div class="flex items-center justify-between bg-zinc-900/80 border border-zinc-800 rounded-xl px-3 py-2 text-xs gap-2">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="px-2 py-0.5 rounded bg-zinc-800 font-mono text-[11px] font-bold text-emerald-400 shrink-0">${getSubjectCode(sub)}</span>
+            <span class="text-zinc-100 font-medium truncate">${sub}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[11px] font-mono text-zinc-400">${subjectGoals[sub] || 0}h/Woche</span>
+            ${userSubjects.length > 1 ? `
+              <button type="button" onclick="removeCustomSubject(${idx})" class="text-zinc-500 hover:text-red-400 px-1 transition" title="Fach entfernen">✕</button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addCustomSubject(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('new-sub-name');
+      const codeInput = document.getElementById('new-sub-code');
+      const goalInput = document.getElementById('new-sub-goal');
+
+      const name = nameInput.value.trim();
+      if (!name) return;
+
+      if (!userSubjects.includes(name)) {
+        userSubjects.push(name);
+      }
+      const code = codeInput.value.trim() || getSubjectCode(name);
+      userSubjectCodes[name] = code;
+      subjectGoals[name] = parseFloat(goalInput.value) || 6;
+      if (!subjectTodos[name]) subjectTodos[name] = [];
+
+      nameInput.value = '';
+      codeInput.value = '';
+      populateSubjectDropdowns();
+      renderCustomSubjectsList();
+      renderAll();
+    }
+
+    function removeCustomSubject(idx) {
+      if (userSubjects.length <= 1) return;
+      const sub = userSubjects[idx];
+      if (!confirm(`Fach „${sub}“ aus deiner Liste entfernen?`)) return;
+      userSubjects.splice(idx, 1);
+      populateSubjectDropdowns();
+      renderCustomSubjectsList();
+      renderAll();
+    }
+
+    function applySubjectPreset(presetKey) {
+      const preset = SUBJECT_PRESETS[presetKey];
+      if (!preset) return;
+      if (!confirm(`Vorlage wechseln? Deine Fächerliste wird auf diese Vorlage umgestellt.`)) return;
+
+      userSubjects = [...preset.subjects];
+      userSubjectCodes = { ...userSubjectCodes, ...preset.codes };
+      preset.subjects.forEach(s => {
+        if (typeof subjectGoals[s] === 'undefined') subjectGoals[s] = preset.goals[s] || 6;
+        if (!subjectTodos[s]) subjectTodos[s] = [];
+      });
+
+      populateSubjectDropdowns();
+      renderCustomSubjectsList();
+      renderAll();
+    }
+
+    // ==========================================
+    // 3. CLOUD-SYNC & LEADERBOARD ENGINE
+    // ==========================================
+    function cleanCloudUrl(url) {
+      return url.trim().replace(/\/+$/, '');
+    }
+
+    function openCloudModal() {
+      document.getElementById('cloud-url-input').value = cloudUrl || '';
+      document.getElementById('cloud-modal').classList.remove('hidden');
+    }
+
+    function closeCloudModal() {
+      document.getElementById('cloud-modal').classList.add('hidden');
+    }
+
+    function saveCloudUrl() {
+      const val = document.getElementById('cloud-url-input').value.trim();
+      if (!val) return;
+      cloudUrl = cleanCloudUrl(val);
+      localStorage.setItem('clockit_cloud_url', cloudUrl);
+      closeCloudModal();
+      updateCloudBadge();
+      syncWithCloud(true);
+    }
+
+    function disconnectCloud() {
+      cloudUrl = '';
+      localStorage.removeItem('clockit_cloud_url');
+      closeCloudModal();
+      updateCloudBadge();
+      renderLeaderboard();
+    }
+
+    function updateCloudBadge() {
+      const dot = document.getElementById('cloud-dot');
+      const label = document.getElementById('cloud-label');
+      if (window.ACC && ACC.currentUser()) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]';
+        label.textContent = 'Cloud Live';
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-600';
+        label.textContent = 'Lokal';
+      }
+    }
+
+    async function manualSync() {
+      if (!window.ACC || !ACC.currentUser()) return alert('Nicht in der Cloud eingeloggt (offline oder Cloud nicht geladen).');
+      await pushToCloud(); await pullLeaderboard(); updateCloudBadge();
+      alert('Deine Daten sind in der Cloud gespeichert. ✅');
+    }
+    let _saveTimer = null, _lastLb = 0;
+    function syncWithCloud(showFeedback = false) {
+      updateCloudBadge();
+      if (!window.ACC || !ACC.currentUser()) {
+        const accounts = getLocalAccounts();
+        allUsersLeaderboard = {};
+        Object.keys(accounts).forEach(k => { if (accounts[k].publicStats) allUsersLeaderboard[k] = accounts[k].publicStats; });
+        renderLeaderboard();
+        return;
+      }
+      if (!_saveTimer) _saveTimer = setTimeout(() => { _saveTimer = null; pushToCloud(); }, 5000);
+      if (Date.now() - _lastLb > 30000) pullLeaderboard();
+    }
+    async function pushToCloud() {
+      if (!currentUser || !window.ACC || !ACC.currentUser()) return;
+      const a = { ...(getLocalAccounts()[currentUser.key] || {}) };
+      if (!a.key) return;
+      delete a.pinHash;
+      try {
+        await ACC.saveData('account', a);
+        await ACC.setPublicStats(a.publicStats || {}, currentUser.avatar || '');
+      } catch (e) { console.warn('Cloud-Speichern fehlgeschlagen', e); }
+    }
+    async function pullLeaderboard() {
+      _lastLb = Date.now();
+      try {
+        const list = await ACC.getLeaderboard();
+        allUsersLeaderboard = {};
+        list.forEach(u => {
+          const st = u.stats || {};
+          allUsersLeaderboard[u.uid] = { ...st, username: st.username || u.username, avatar: st.avatar || u.avatar || '👤' };
+        });
+        renderLeaderboard();
+      } catch (e) {}
+    }
+
+    function setLeaderboardMetric(metric) {
+      leaderboardMetric = metric;
+      const btnBib = document.getElementById('lb-btn-bib');
+      const btnTotal = document.getElementById('lb-btn-total');
+      if (metric === 'bib') {
+        btnBib.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-zinc-950 transition';
+        btnTotal.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition';
+      } else {
+        btnTotal.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-500 text-white transition';
+        btnBib.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition';
+      }
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const entries = Object.values(allUsersLeaderboard);
+      entries.sort((a, b) => {
+        const valA = leaderboardMetric === 'bib' ? (a.bibMins || 0) : (a.totalMins || 0);
+        const valB = leaderboardMetric === 'bib' ? (b.bibMins || 0) : (b.totalMins || 0);
+        return valB - valA;
+      });
+
+      const podiumEl = document.getElementById('leaderboard-podium');
+      const listEl = document.getElementById('leaderboard-list');
+
+      if (entries.length === 0) {
+        podiumEl.innerHTML = '';
+        listEl.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Noch keine Daten im Leaderboard.</p>`;
+        return;
+      }
+
+      const medals = ['🥇', '🥈', '🥉'];
+      const podiumColors = [
+        'border-amber-500/40 bg-amber-500/[0.06]',
+        'border-zinc-400/30 bg-zinc-400/[0.04]',
+        'border-amber-700/40 bg-amber-700/[0.04]'
+      ];
+
+      podiumEl.innerHTML = entries.slice(0, 3).map((u, idx) => {
+        const mainMins = leaderboardMetric === 'bib' ? (u.bibMins || 0) : (u.totalMins || 0);
+        const subMins = leaderboardMetric === 'bib' ? `Gesamt: ${formatMinutes(u.totalMins || 0)}` : `Bib: ${formatMinutes(u.bibMins || 0)}`;
+        const isMe = currentUser && u.username.toLowerCase() === currentUser.username.toLowerCase();
+
+        return `
+          <div class="rounded-3xl border p-5 flex flex-col justify-between ${podiumColors[idx]} relative overflow-hidden">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-2xl">${medals[idx]}</span>
+              ${u.activeStatus ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 animate-pulse">🟢 ${u.activeStatus}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-2.5 my-1">
+              <span class="text-2xl">${u.avatar || '⚡'}</span>
+              <div>
+                <h4 class="text-base font-bold text-white flex items-center gap-1.5">
+                  ${u.username}
+                  ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-normal">Du</span>` : ''}
+                </h4>
+                <p class="text-[11px] text-zinc-400">${subMins}</p>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-zinc-800/80 flex items-baseline justify-between">
+              <span class="text-[11px] text-zinc-400 uppercase">${leaderboardMetric === 'bib' ? 'Bib-Zeit' : 'Gesamt'}</span>
+              <span class="text-xl font-mono font-extrabold text-white">${formatMinutes(mainMins)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const maxMins = Math.max(60, ...entries.map(u => leaderboardMetric === 'bib' ? (u.bibMins || 0) : (u.totalMins || 0)));
+
+      listEl.innerHTML = entries.map((u, idx) => {
+        const mainMins = leaderboardMetric === 'bib' ? (u.bibMins || 0) : (u.totalMins || 0);
+        const pct = Math.round((mainMins / maxMins) * 100);
+        const isMe = currentUser && u.username.toLowerCase() === currentUser.username.toLowerCase();
+
+        return `
+          <div class="bg-zinc-900/70 border ${isMe ? 'border-emerald-500/40' : 'border-zinc-800/80'} rounded-2xl p-3.5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <span class="w-6 text-xs font-mono font-bold text-zinc-400 text-center">#${idx + 1}</span>
+              <span class="text-lg shrink-0">${u.avatar || '⚡'}</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-white truncate">${u.username}</span>
+                  ${u.activeStatus ? `<span class="text-[10px] text-emerald-400 font-mono">● ${u.activeStatus}</span>` : ''}
+                </div>
+                <div class="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden mt-1.5">
+                  <div style="width: ${pct}%" class="h-full ${leaderboardMetric === 'bib' ? 'bg-emerald-500' : 'bg-blue-500'}"></div>
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-sm font-mono font-bold text-white block">${formatMinutes(mainMins)}</span>
+              <span class="text-[10px] font-mono text-zinc-500">Bib: ${formatMinutes(u.bibMins || 0)} · Ges: ${formatMinutes(u.totalMins || 0)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 4. GRUPPEN-STUNDENPLAN TEILEN (VL/ZÜ/TÜ)
+    // ==========================================
+    async function shareFixedSchedule() {
+      const fixedItems = plannerItems
+        .filter(i => isAutoCountType(i.type))
+        .map(i => ({ day: i.day, time: i.time, subject: i.subject, type: i.type, duration: i.duration }));
+
+      if (fixedItems.length === 0) {
+        alert('Du hast noch keine festen Vorlesungen oder Übungen (VL/ZÜ/TÜ) im Wochenplan eingetragen.');
+        return;
+      }
+
+      if (cloudUrl) {
+        try {
+          await fetch(`${cleanCloudUrl(cloudUrl)}/clockit/shared_schedule.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updatedBy: currentUser.username, items: fixedItems })
+          });
+          alert(`Dein fester Stundenplan (${fixedItems.length} Blöcke) wurde in der Cloud für deine Gruppe freigegeben! Deine Freunde können jetzt auf „📥 Gruppen-Plan laden“ klicken.`);
+          return;
+        } catch (e) {}
+      }
+
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(fixedItems))));
+      navigator.clipboard?.writeText(code);
+      prompt('Kopiere diesen Stundenplan-Code und schicke ihn deinen Freunden (für „📥 Gruppen-Plan laden“):', code);
+    }
+
+    async function importFixedSchedule() {
+      let importedItems = null;
+
+      if (cloudUrl) {
+        try {
+          const res = await fetch(`${cleanCloudUrl(cloudUrl)}/clockit/shared_schedule.json`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.items) {
+              if (confirm(`Gruppen-Stundenplan von „${data.updatedBy}“ (${data.items.length} Vorlesungen/Übungen) übernehmen? Deine eigenen Bib-Blöcke bleiben erhalten.`)) {
+                importedItems = data.items;
+              } else {
+                return;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!importedItems) {
+        const code = prompt('Füge hier den Stundenplan-Code von deinem Freund ein:');
+        if (!code) return;
+        try {
+          importedItems = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+        } catch (e) {
+          alert('Ungültiger Stundenplan-Code.');
+          return;
+        }
+      }
+
+      if (Array.isArray(importedItems)) {
+        const myBibBlocks = plannerItems.filter(i => !isAutoCountType(i.type));
+        const newFixed = importedItems.map((item, idx) => {
+          if (item.subject && !userSubjects.includes(item.subject)) {
+            userSubjects.push(item.subject);
+            userSubjectCodes[item.subject] = getSubjectCode(item.subject);
+            if (typeof subjectGoals[item.subject] === 'undefined') subjectGoals[item.subject] = 6;
+          }
+          return {
+            id: Date.now() + idx,
+            day: item.day,
+            time: item.time,
+            subject: item.subject,
+            type: item.type,
+            duration: item.duration,
+            done: false,
+            autoActive: true
+          };
+        });
+        populateSubjectDropdowns();
+        plannerItems = [...newFixed, ...myBibBlocks];
+        saveAndRenderPlanner();
+      }
+    }
+    // --- ENDE TEIL 1 (Hier direkt darunter Teil 2 einfügen!) ---
+    // ==========================================
+    // 5. INITIALISIERUNG & NAVIGATION
+    // ==========================================
+    function init() {
+      populateSubjectDropdowns();
+      updateCloudBadge();
+      renderExistingProfileButtons();
+
+      window.addEventListener('acc-failed', () => {
+        const savedUser = JSON.parse(localStorage.getItem('clockit_active_user'));
+        const accounts = getLocalAccounts();
+        if (savedUser && accounts[savedUser.key]) {
+          currentUser = savedUser;
+          loadUserDataIntoMemory(accounts[savedUser.key]);
+          document.getElementById('auth-overlay').classList.add('hidden');
+          updateHeaderProfile();
+          renderAll();
+        }
+        revealAuth();
+      });
+      setTimeout(revealAuth, 6000);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) pushToCloud(); });
+
+      updateTimerDisplay();
+
+      // Sofortige Synchronisation der echten verstrichenen Zeit beim Zurückwechseln in den Tab
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && timerRunning) {
+          syncTimerWithClock();
+        }
+      });
+
+      setInterval(() => {
+        if (currentUser) {
+          renderDashboard();
+          renderPlanner();
+          syncWithCloud(false);
+        }
+      }, 45000);
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderPlanner();
+      renderGoalsTable();
+      renderHistory();
+      persistCurrentUserData();
+    }
+
+    function populateSubjectDropdowns() {
+      const selects = ['timer-subject', 'manual-subject', 'plan-subject'];
+      selects.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prevVal = el.value;
+        el.innerHTML = userSubjects.map(sub => `<option value="${sub}">${sub}</option>`).join('');
+        if (userSubjects.includes(prevVal)) {
+          el.value = prevVal;
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      const views = ['tracker', 'planner', 'goals', 'leaderboard', 'history'];
+      views.forEach(v => {
+        const viewEl = document.getElementById(`view-${v}`);
+        const btnEl = document.getElementById(`tab-btn-${v}`);
+        if (v === tab) {
+          viewEl.classList.remove('hidden');
+          btnEl.className = "flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-zinc-800 text-white shadow-sm";
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.className = "flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200";
+        }
+      });
+      if (tab === 'leaderboard') syncWithCloud(false);
+    }
+
+    function toggleDrawer(id) {
+      const el = document.getElementById(id);
+      const icon = document.getElementById(`${id}-icon`);
+      el.classList.toggle('hidden');
+      if (icon) icon.textContent = el.classList.contains('hidden') ? '▾' : '▴';
+    }
+
+    // ==========================================
+    // 6. ECHTZEIT-TIMER & STOPPUHR (TAB-SICHER)
+    // ==========================================
+    function getCurrentWeekdayIndex() {
+      return (new Date().getDay() + 6) % 7;
+    }
+
+    function hasPlannerBlockHappened(item) {
+      const todayIdx = getCurrentWeekdayIndex();
+      const itemDayIdx = DAYS.indexOf(item.day);
+      if (itemDayIdx === -1) return false;
+      if (itemDayIdx < todayIdx) return true;
+      if (itemDayIdx > todayIdx) return false;
+
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const [h, m] = (item.time || "08:00").split(':').map(Number);
+      const startMins = (h || 0) * 60 + (m || 0);
+      return nowMins >= startMins;
+    }
+
+    function isAutoCountType(type) {
+      return type === 'Vorlesung' || type === 'Zentralübung' || type === 'Tutorübung';
+    }
+
+    const TYPE_THEME = {
+      'Bibliothek': {
+        ring: '#10b981',
+        glow: 'bg-emerald-500/15',
+        labelClass: 'text-emerald-400',
+        btnActive: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+      },
+      'Tutorübung': {
+        ring: '#f59e0b',
+        glow: 'bg-amber-500/15',
+        labelClass: 'text-amber-400',
+        btnActive: 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+      },
+      'Zentralübung': {
+        ring: '#a855f7',
+        glow: 'bg-purple-500/15',
+        labelClass: 'text-purple-400',
+        btnActive: 'border-purple-500/40 bg-purple-500/15 text-purple-300'
+      },
+      'Vorlesung': {
+        ring: '#3b82f6',
+        glow: 'bg-blue-500/15',
+        labelClass: 'text-blue-400',
+        btnActive: 'border-blue-500/40 bg-blue-500/15 text-blue-300'
+      },
+      'Pause': {
+        ring: '#06b6d4',
+        glow: 'bg-cyan-500/20',
+        labelClass: 'text-cyan-400',
+        btnActive: ''
+      }
+    };
+
+    function setTimerMode(mode) {
+      if (timerRunning) pauseTimer();
+      isBreakMode = false;
+      timerMode = mode;
+
+      const btnCountdown = document.getElementById('mode-btn-countdown');
+      const btnStopwatch = document.getElementById('mode-btn-stopwatch');
+      const presetsRow = document.getElementById('timer-presets-row');
+      const stopwatchInfoRow = document.getElementById('stopwatch-info-row');
+
+      if (mode === 'stopwatch') {
+        btnStopwatch.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-white shadow-sm transition';
+        btnCountdown.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+        presetsRow.classList.add('hidden');
+        stopwatchInfoRow.classList.remove('hidden');
+      } else {
+        btnCountdown.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-white shadow-sm transition';
+        btnStopwatch.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+        presetsRow.classList.remove('hidden');
+        stopwatchInfoRow.classList.add('hidden');
+      }
+
+      applyTimerVisualTheme(selectedTimerType);
+      resetTimer();
+    }
+
+    function setTimerType(type) {
+      isBreakMode = false;
+      selectedTimerType = type;
+      const theme = TYPE_THEME[type];
+
+      document.querySelectorAll('.timer-type-btn').forEach(btn => {
+        if (btn.dataset.type === type) {
+          btn.className = `timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border transition ${theme.btnActive}`;
+        } else {
+          btn.className = 'timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 transition';
+        }
+      });
+
+      applyTimerVisualTheme(type);
+    }
+
+    function applyTimerVisualTheme(modeKey) {
+      const theme = TYPE_THEME[modeKey] || TYPE_THEME['Bibliothek'];
+      document.getElementById('timer-ring').style.stroke = theme.ring;
+      document.getElementById('timer-ambient-glow').className = `absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 ${theme.glow} rounded-full blur-3xl pointer-events-none transition-all duration-700`;
+      const modeLabel = document.getElementById('timer-mode-label');
+      modeLabel.textContent = modeKey === 'Pause' ? '☕ Pause' : modeKey;
+      modeLabel.className = `text-[10px] uppercase tracking-widest font-semibold mb-1 ${theme.labelClass}`;
+    }
+
+    function setBreakMode() {
+      if (timerRunning) pauseTimer();
+      if (timerMode === 'stopwatch') setTimerMode('countdown');
+      isBreakMode = true;
+      timerPlannedSeconds = 10 * 60;
+      timerRemainingSeconds = timerPlannedSeconds;
+      applyTimerVisualTheme('Pause');
+      document.getElementById('timer-planned-info').textContent = '10 Min Pause';
+      updateTimerDisplay();
+    }
+
+    function setTimerMinutes(mins) {
+      if (timerRunning) pauseTimer();
+      if (isBreakMode) setTimerType(selectedTimerType);
+      timerPlannedSeconds = mins * 60;
+      timerRemainingSeconds = timerPlannedSeconds;
+      document.getElementById('timer-planned-info').textContent = `${mins} Min`;
+      document.getElementById('timer-finish-early-btn').classList.add('hidden');
+      updateTimerDisplay();
+    }
+
+    function setCustomTimerMinutes() {
+      const val = parseInt(document.getElementById('custom-minutes').value);
+      if (val && val > 0) {
+        setTimerMinutes(val);
+        document.getElementById('custom-minutes').value = '';
+      }
+    }
+
+    function formatClockSeconds(totalSecs) {
+      const hrs = Math.floor(totalSecs / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+      if (hrs > 0) {
+        return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateTimerDisplay() {
+      const ringEl = document.getElementById('timer-ring');
+      ringEl.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
+
+      let formatted = '00:00';
+      if (timerMode === 'stopwatch' && !isBreakMode) {
+        formatted = formatClockSeconds(stopwatchElapsedSeconds);
+        document.getElementById('timer-display').textContent = formatted;
+        document.getElementById('timer-planned-info').textContent = 'Stoppuhr läuft hoch';
+
+        // Ring füllt sich jede Stunde einmal komplett
+        const fraction = (stopwatchElapsedSeconds % 3600) / 3600;
+        const offset = RING_CIRCUMFERENCE * (1 - fraction);
+        ringEl.style.strokeDashoffset = `${offset}`;
+      } else {
+        formatted = formatClockSeconds(timerRemainingSeconds);
+        document.getElementById('timer-display').textContent = formatted;
+        if (!isBreakMode) {
+          document.getElementById('timer-planned-info').textContent = `${Math.round(timerPlannedSeconds / 60)} Min`;
+        }
+
+        const fraction = timerPlannedSeconds > 0 ? (timerRemainingSeconds / timerPlannedSeconds) : 0;
+        const offset = RING_CIRCUMFERENCE * (1 - fraction);
+        ringEl.style.strokeDashoffset = `${offset}`;
+      }
+
+      if (timerRunning) {
+        const sub = isBreakMode ? 'Pause' : getSubjectCode(document.getElementById('timer-subject').value);
+        document.title = `(${formatted}) ${sub} · Clock it`;
+      } else {
+        document.title = 'Clock it — Study & Compete';
+      }
+    }
+
+    function toggleTimer() {
+      if (timerRunning) pauseTimer();
+      else startTimer();
+    }
+
+    // Berechnet die echte Zeitdifferenz über Date.now() – stoppt nie in Hintergrund-Tabs!
+    function syncTimerWithClock() {
+      if (!timerRunning || !timerLastTick) return;
+      const now = Date.now();
+      const deltaSecs = Math.floor((now - timerLastTick) / 1000);
+      if (deltaSecs <= 0) return;
+
+      timerLastTick += deltaSecs * 1000;
+
+      if (timerMode === 'stopwatch' && !isBreakMode) {
+        stopwatchElapsedSeconds += deltaSecs;
+        updateTimerDisplay();
+      } else {
+        timerRemainingSeconds = Math.max(0, timerRemainingSeconds - deltaSecs);
+        updateTimerDisplay();
+        if (timerRemainingSeconds <= 0) {
+          completeTimerSession();
+        }
+      }
+    }
+
+    function startTimer() {
+      timerRunning = true;
+      timerLastTick = Date.now();
+
+      const startBtn = document.getElementById('timer-start-btn');
+      startBtn.textContent = '⏸ Pause';
+      startBtn.className = 'col-span-2 py-2.5 px-4 rounded-xl font-semibold text-sm bg-amber-500 hover:bg-amber-400 text-zinc-950 transition shadow-lg shadow-amber-500/20';
+
+      const badge = document.getElementById('timer-status-badge');
+      badge.textContent = isBreakMode ? 'Pause' : 'Clocked in';
+      badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 animate-pulse';
+
+      if (!isBreakMode) {
+        document.getElementById('timer-finish-early-btn').classList.remove('hidden');
+      }
+
+      persistCurrentUserData();
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(syncTimerWithClock, 500);
+    }
+
+    function pauseTimer() {
+      syncTimerWithClock();
+      timerRunning = false;
+      timerLastTick = null;
+      clearInterval(timerInterval);
+
+      const startBtn = document.getElementById('timer-start-btn');
+      startBtn.textContent = '▶ Weiter';
+      startBtn.className = 'col-span-2 py-2.5 px-4 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition shadow-lg shadow-emerald-500/20';
+
+      const badge = document.getElementById('timer-status-badge');
+      badge.textContent = 'Pausiert';
+      badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30';
+      updateTimerDisplay();
+      persistCurrentUserData();
+    }
+
+    function resetTimer() {
+      timerRunning = false;
+      timerLastTick = null;
+      clearInterval(timerInterval);
+
+      if (timerMode === 'stopwatch' && !isBreakMode) {
+        stopwatchElapsedSeconds = 0;
+      } else {
+        timerRemainingSeconds = timerPlannedSeconds;
+      }
+
+      const startBtn = document.getElementById('timer-start-btn');
+      startBtn.textContent = '▶ Clock in';
+      startBtn.className = 'col-span-2 py-2.5 px-4 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition shadow-lg shadow-emerald-500/20';
+
+      const badge = document.getElementById('timer-status-badge');
+      badge.textContent = 'Bereit';
+      badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800';
+      document.getElementById('timer-finish-early-btn').classList.add('hidden');
+      updateTimerDisplay();
+      persistCurrentUserData();
+    }
+
+    function finishTimerEarly() {
+      syncTimerWithClock();
+      if (isBreakMode) {
+        resetTimer();
+        return;
+      }
+      const elapsedSeconds = (timerMode === 'stopwatch')
+        ? stopwatchElapsedSeconds
+        : (timerPlannedSeconds - timerRemainingSeconds);
+
+      const elapsedMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
+      const subject = document.getElementById('timer-subject').value;
+      
+      saveSession(subject, selectedTimerType, elapsedMinutes);
+      markLinkedPlanItemDone();
+      launchFireworks();
+      playVictoryChord();
+      resetTimer();
+      showCelebrationModal(`${elapsedMinutes} Min · ${subject} (${selectedTimerType})`);
+    }
+
+    function completeTimerSession() {
+      timerRunning = false;
+      timerLastTick = null;
+      clearInterval(timerInterval);
+      playVictoryChord();
+      launchFireworks();
+
+      if (isBreakMode) {
+        isBreakMode = false;
+        setTimerType(selectedTimerType);
+        setTimerMinutes(45);
+        showCelebrationModal('Pause beendet – bereit für die nächste Session?');
+        return;
+      }
+
+      const plannedMinutes = Math.round(timerPlannedSeconds / 60);
+      const subject = document.getElementById('timer-subject').value;
+      saveSession(subject, selectedTimerType, plannedMinutes);
+      markLinkedPlanItemDone();
+      resetTimer();
+      showCelebrationModal(`${plannedMinutes} Min · ${subject} (${selectedTimerType})`);
+    }
+
+    function startTimerFromPlan(planId) {
+      const item = plannerItems.find(i => i.id === planId);
+      if (!item) return;
+
+      switchTab('tracker');
+      if (timerMode === 'stopwatch') setTimerMode('countdown');
+      document.getElementById('timer-subject').value = item.subject;
+      setTimerType(item.type);
+      setTimerMinutes(item.duration);
+
+      linkedPlannerId = item.id;
+      const code = getSubjectCode(item.subject);
+      document.getElementById('linked-plan-banner').classList.remove('hidden');
+      document.getElementById('linked-plan-text').textContent = `▶ ${item.day}, ${item.time} · ${code} (${item.duration}m)`;
+
+      startTimer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function unlinkPlanItem() {
+      linkedPlannerId = null;
+      document.getElementById('linked-plan-banner').classList.add('hidden');
+    }
+
+    function markLinkedPlanItemDone() {
+      if (linkedPlannerId) {
+        const item = plannerItems.find(i => i.id === linkedPlannerId);
+        if (item) {
+          item.done = true;
+          saveAndRenderPlanner();
+        }
+        unlinkPlanItem();
+      }
+    }
+
+    function showCelebrationModal(text) {
+      document.getElementById('celebration-text').textContent = text;
+      document.getElementById('celebration-modal').classList.remove('hidden');
+    }
+
+    function closeCelebrationModal() {
+      document.getElementById('celebration-modal').classList.add('hidden');
+    }
+
+    // ==========================================
+    // 7. SOUND & FEUERWERK
+    // ==========================================
+    function playVictoryChord() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const startTime = ctx.currentTime + idx * 0.09;
+          osc.frequency.setValueAtTime(freq, startTime);
+          gain.gain.setValueAtTime(0.001, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.16, startTime + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.9);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + 0.95);
+        });
+      } catch (e) {}
+    }
+
+    let fwParticles = [];
+    let fwAnimating = false;
+
+    function launchFireworks() {
+      const canvas = document.getElementById('fireworks-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#10b981', '#3b82f6', '#a855f7', '#f59e0b', '#38bdf8'];
+      
+      for (let b = 0; b < 5; b++) {
+        setTimeout(() => {
+          const originX = canvas.width * (0.2 + Math.random() * 0.6);
+          const originY = canvas.height * (0.15 + Math.random() * 0.45);
+          for (let i = 0; i < 60; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 2 + Math.random() * 6.5;
+            fwParticles.push({
+              x: originX,
+              y: originY,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              alpha: 1,
+              decay: 0.013 + Math.random() * 0.015,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              size: 2 + Math.random() * 2.5
+            });
+          }
+          if (!fwAnimating) animateFireworks();
+        }, b * 220);
+      }
+    }
+
+    function animateFireworks() {
+      fwAnimating = true;
+      const canvas = document.getElementById('fireworks-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      fwParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+
+        if (p.alpha > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+
+      fwParticles = fwParticles.filter(p => p.alpha > 0);
+
+      if (fwParticles.length > 0) {
+        requestAnimationFrame(animateFireworks);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        fwAnimating = false;
+      }
+    }
+
+    // ==========================================
+    // 8. ZEITBERECHNUNG & DASHBOARD
+    // ==========================================
+    function getCombinedStats() {
+      let total = 0, vorlesung = 0, zentral = 0, tutor = 0, bibliothek = 0;
+      const bySubject = {};
+      userSubjects.forEach(sub => {
+        bySubject[sub] = { v: 0, z: 0, t: 0, b: 0, sum: 0 };
+      });
+
+      sessions.forEach(s => {
+        if (!bySubject[s.subject]) {
+          bySubject[s.subject] = { v: 0, z: 0, t: 0, b: 0, sum: 0 };
+        }
+        total += s.minutes;
+        bySubject[s.subject].sum += s.minutes;
+        if (s.type === 'Vorlesung') { vorlesung += s.minutes; bySubject[s.subject].v += s.minutes; }
+        if (s.type === 'Zentralübung') { zentral += s.minutes; bySubject[s.subject].z += s.minutes; }
+        if (s.type === 'Tutorübung') { tutor += s.minutes; bySubject[s.subject].t += s.minutes; }
+        if (s.type === 'Bibliothek') { bibliothek += s.minutes; bySubject[s.subject].b += s.minutes; }
+      });
+
+      plannerItems.forEach(p => {
+        if (isAutoCountType(p.type) && p.autoActive !== false && hasPlannerBlockHappened(p)) {
+          if (!bySubject[p.subject]) {
+            bySubject[p.subject] = { v: 0, z: 0, t: 0, b: 0, sum: 0 };
+          }
+          total += p.duration;
+          bySubject[p.subject].sum += p.duration;
+          if (p.type === 'Vorlesung') { vorlesung += p.duration; bySubject[p.subject].v += p.duration; }
+          if (p.type === 'Zentralübung') { zentral += p.duration; bySubject[p.subject].z += p.duration; }
+          if (p.type === 'Tutorübung') { tutor += p.duration; bySubject[p.subject].t += p.duration; }
+        }
+      });
+
+      return { total, vorlesung, zentral, tutor, bibliothek, bySubject };
+    }
+
+    function addManualSession(e) {
+      e.preventDefault();
+      const subject = document.getElementById('manual-subject').value;
+      const type = document.getElementById('manual-type').value;
+      const minutes = parseInt(document.getElementById('manual-minutes').value);
+      if (!minutes || minutes <= 0) return;
+
+      saveSession(subject, type, minutes);
+      toggleDrawer('manual-drawer');
+    }
+
+    function saveSession(subject, type, minutes) {
+      const newId = Date.now();
+      sessions.unshift({
+        id: newId,
+        subject,
+        type,
+        minutes,
+        timestamp: new Date().toLocaleDateString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+      });
+      renderDashboard();
+      renderGoalsTable();
+      persistCurrentUserData();
+      return newId;
+    }
+
+    function deleteSession(id) {
+      sessions = sessions.filter(s => s.id !== id);
+      renderDashboard();
+      renderGoalsTable();
+      persistCurrentUserData();
+    }
+
+    function formatMinutes(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    function renderDashboard() {
+      const stats = getCombinedStats();
+
+      const totalGoalHours = userSubjects.reduce((acc, sub) => acc + (parseFloat(subjectGoals[sub]) || 0), 0);
+      const totalGoalMinutes = totalGoalHours * 60;
+      const goalPct = totalGoalMinutes > 0 ? Math.min(100, Math.round((stats.total / totalGoalMinutes) * 100)) : 0;
+
+      document.getElementById('kpi-total').textContent = formatMinutes(stats.total);
+      document.getElementById('kpi-goal-pct').textContent = `${goalPct}%`;
+      document.getElementById('kpi-goal-bar').style.width = `${goalPct}%`;
+      document.getElementById('kpi-vorlesung').textContent = formatMinutes(stats.vorlesung);
+      document.getElementById('kpi-zentral').textContent = formatMinutes(stats.zentral);
+      document.getElementById('kpi-tutor').textContent = formatMinutes(stats.tutor);
+      document.getElementById('kpi-bibliothek').textContent = formatMinutes(stats.bibliothek);
+
+      const breakdownContainer = document.getElementById('subjects-breakdown');
+      breakdownContainer.innerHTML = userSubjects.map(sub => {
+        const item = stats.bySubject[sub] || { v: 0, z: 0, t: 0, b: 0, sum: 0 };
+        const goalMinutes = Math.max(60, (parseFloat(subjectGoals[sub]) || 4) * 60);
+        const scaleMax = Math.max(goalMinutes, item.sum);
+
+        const vPct = (item.v / scaleMax) * 100;
+        const zPct = (item.z / scaleMax) * 100;
+        const tPct = (item.t / scaleMax) * 100;
+        const bPct = (item.b / scaleMax) * 100;
+
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-xs sm:text-sm font-medium text-zinc-100 truncate">${sub}</span>
+              <div class="text-right shrink-0">
+                <span class="text-xs sm:text-sm font-mono font-bold text-white">${formatMinutes(item.sum)}</span>
+                <span class="text-[11px] font-mono text-zinc-500"> / ${subjectGoals[sub] || 0}h</span>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden flex border border-zinc-800/80">
+              <div style="width: ${vPct}%" class="bg-blue-500 h-full transition-all duration-500" title="Vorlesung: ${formatMinutes(item.v)}"></div>
+              <div style="width: ${zPct}%" class="bg-purple-500 h-full transition-all duration-500" title="Zentralübung: ${formatMinutes(item.z)}"></div>
+              <div style="width: ${tPct}%" class="bg-amber-500 h-full transition-all duration-500" title="Tutorübung: ${formatMinutes(item.t)}"></div>
+              <div style="width: ${bPct}%" class="bg-emerald-500 h-full transition-all duration-500" title="Bibliothek: ${formatMinutes(item.b)}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('log-count-badge').textContent = sessions.length;
+      const logContainer = document.getElementById('session-log');
+      if (sessions.length === 0) {
+        logContainer.innerHTML = `<p class="text-xs text-zinc-500 py-3 text-center">Keine manuellen oder Timer-Buchungen in dieser Woche.</p>`;
+      } else {
+        const badgeStyles = {
+          'Vorlesung': 'bg-blue-500/10 text-blue-400 border-blue-500/30',
+          'Zentralübung': 'bg-purple-500/10 text-purple-400 border-purple-500/30',
+          'Tutorübung': 'bg-amber-500/10 text-amber-400 border-amber-500/30',
+          'Bibliothek': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+        };
+
+        logContainer.innerHTML = sessions.map(s => `
+          <div class="flex items-center justify-between bg-zinc-900/60 border border-zinc-800/70 rounded-xl px-3 py-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-1.5 py-0.5 rounded border text-[10px] font-medium shrink-0 ${badgeStyles[s.type] || badgeStyles['Bibliothek']}">${TYPE_SHORT[s.type] || s.type}</span>
+              <span class="font-medium text-zinc-200 truncate">${s.subject}</span>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0 ml-2">
+              <span class="text-zinc-500 text-[11px] hidden sm:inline">${s.timestamp}</span>
+              <span class="font-mono font-semibold text-zinc-100">${s.minutes}m</span>
+              <button onclick="deleteSession(${s.id})" class="text-zinc-600 hover:text-red-400 transition">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // ==========================================
+    // 9. CLEAN WOCHENPLAN
+    // ==========================================
+    function openPlanModal(defaultDay) {
+      if (defaultDay) {
+        document.getElementById('plan-day').value = defaultDay;
+      } else {
+        const todayIdx = getCurrentWeekdayIndex();
+        document.getElementById('plan-day').value = DAYS[todayIdx];
+      }
+      document.getElementById('plan-modal').classList.remove('hidden');
+    }
+
+    function closePlanModal() {
+      document.getElementById('plan-modal').classList.add('hidden');
+    }
+
+    function addPlannerItem(e) {
+      e.preventDefault();
+      const day = document.getElementById('plan-day').value;
+      const time = document.getElementById('plan-time').value;
+      const subject = document.getElementById('plan-subject').value;
+      const type = document.getElementById('plan-type').value;
+      const duration = parseInt(document.getElementById('plan-duration').value) || 90;
+
+      plannerItems.push({
+        id: Date.now(),
+        day,
+        time,
+        subject,
+        type,
+        duration,
+        done: false,
+        autoActive: true
+      });
+
+      closePlanModal();
+      saveAndRenderPlanner();
+    }
+
+    function togglePlannerAutoActive(id) {
+      const item = plannerItems.find(i => i.id === id);
+      if (!item) return;
+      item.autoActive = !item.autoActive;
+      saveAndRenderPlanner();
+    }
+
+    function togglePlannerBibDone(id) {
+      const item = plannerItems.find(i => i.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      if (item.done) {
+        item.bookedSessionId = saveSession(item.subject, item.type, item.duration);
+      } else if (item.bookedSessionId) {
+        sessions = sessions.filter(s => s.id !== item.bookedSessionId);
+        item.bookedSessionId = null;
+      }
+      saveAndRenderPlanner();
+    }
+
+    function deletePlannerItem(id) {
+      plannerItems = plannerItems.filter(i => i.id !== id);
+      saveAndRenderPlanner();
+    }
+
+    function resetPlannerForNewWeek() {
+      plannerItems = plannerItems.filter(i => i.type !== 'Bibliothek');
+      plannerItems.forEach(i => {
+        i.done = false;
+        i.autoActive = true;
+      });
+      saveAndRenderPlanner();
+    }
+
+    function saveAndRenderPlanner() {
+      renderPlanner();
+      renderDashboard();
+      renderGoalsTable();
+      persistCurrentUserData();
+    }
+
+    function renderPlanner() {
+      const grid = document.getElementById('planner-grid');
+      const todayIdx = getCurrentWeekdayIndex();
+
+      const typeStyles = {
+        'Vorlesung': { border: 'border-l-[3px] border-l-blue-500', badge: 'text-blue-400 bg-blue-500/10' },
+        'Zentralübung': { border: 'border-l-[3px] border-l-purple-500', badge: 'text-purple-400 bg-purple-500/10' },
+        'Tutorübung': { border: 'border-l-[3px] border-l-amber-500', badge: 'text-amber-400 bg-amber-500/10' },
+        'Bibliothek': { border: 'border-l-[3px] border-l-emerald-500', badge: 'text-emerald-400 bg-emerald-500/10' }
+      };
+
+      grid.innerHTML = DAYS.map((day, idx) => {
+        const isToday = idx === todayIdx;
+        const dayItems = plannerItems
+          .filter(i => i.day === day)
+          .sort((a, b) => a.time.localeCompare(b.time));
+
+        const dayTotalMins = dayItems.reduce((acc, i) => acc + (i.autoActive !== false ? i.duration : 0), 0);
+
+        return `
+          <div class="group/col bg-card rounded-2xl p-3.5 flex flex-col min-h-[320px] border transition ${isToday ? 'border-emerald-500/50 bg-emerald-950/[0.07] shadow-[0_0_25px_rgba(16,185,129,0.05)]' : 'border-border'}">
+            <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5 mb-2.5">
+              <div class="flex items-center gap-1.5">
+                <h3 class="text-xs font-semibold ${isToday ? 'text-emerald-400' : 'text-zinc-200'}">${day}</h3>
+                ${isToday ? `<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Heute</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono text-zinc-500">${dayTotalMins > 0 ? formatMinutes(dayTotalMins) : ''}</span>
+                <button onclick="openPlanModal('${day}')" class="w-5 h-5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white text-xs flex items-center justify-center opacity-0 group-hover/col:opacity-100 transition" title="Block am ${day} hinzufügen">+</button>
+              </div>
+            </div>
+
+            <div class="space-y-2 flex-1">
+              ${dayItems.map(item => {
+                const isAuto = isAutoCountType(item.type);
+                const happened = hasPlannerBlockHappened(item);
+                const isMuted = (isAuto && !item.autoActive) || (!isAuto && item.done);
+                const st = typeStyles[item.type] || typeStyles['Bibliothek'];
+                const shortSub = getSubjectCode(item.subject);
+                const shortType = TYPE_SHORT[item.type] || item.type;
+
+                let statusDot = '';
+                if (isAuto) {
+                  if (!item.autoActive) statusDot = `<span class="text-[10px] text-zinc-500" title="Für diese Woche ausgesetzt">⏸</span>`;
+                  else if (happened) statusDot = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400" title="Zeit wurde angerechnet"></span>`;
+                  else statusDot = `<span class="w-1.5 h-1.5 rounded-full bg-zinc-700" title="Wird angerechnet, sobald der Termin erreicht ist"></span>`;
+                } else if (item.done) {
+                  statusDot = `<span class="text-[10px] text-emerald-400 font-bold">✓</span>`;
+                }
+
+                return `
+                  <div class="group/card relative bg-zinc-900/85 hover:bg-zinc-900 border border-zinc-800/90 rounded-xl p-2.5 ${st.border} transition ${isMuted ? 'opacity-40' : ''}">
+                    <div class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+                      <span class="font-mono font-medium text-zinc-300">${item.time}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-mono text-zinc-500">${item.duration}m</span>
+                        ${statusDot}
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-sm font-bold tracking-tight text-white ${isMuted ? 'line-through text-zinc-500' : ''}" title="${item.subject}">${shortSub}</span>
+                      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${st.badge}">${shortType}</span>
+                    </div>
+
+                    <!-- Hover Action Overlay -->
+                    <div class="opacity-0 group-hover/card:opacity-100 transition-opacity flex items-center justify-between gap-1 mt-2 pt-1.5 border-t border-zinc-800/80">
+                      ${isAuto ? `
+                        <button onclick="togglePlannerAutoActive(${item.id})" class="text-[10px] text-zinc-400 hover:text-white transition">
+                          ${item.autoActive ? '⏸ Aussetzen' : '⚡ Aktivieren'}
+                        </button>
+                      ` : `
+                        <button onclick="togglePlannerBibDone(${item.id})" class="text-[10px] text-zinc-400 hover:text-emerald-400 transition">
+                          ${item.done ? '✓ Erledigt' : '✓ Abhaken'}
+                        </button>
+                      `}
+                      <div class="flex items-center gap-1.5">
+                        <button onclick="startTimerFromPlan(${item.id})" class="text-[10px] font-semibold text-emerald-400 hover:text-emerald-300" title="Im Timer starten">▶</button>
+                        <button onclick="deletePlannerItem(${item.id})" class="text-[10px] text-zinc-500 hover:text-red-400" title="Löschen">✕</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 10. TAB 3: WOCHENZIELE & TO-DOS
+    // ==========================================
+    function updateSubjectGoalByIdx(subIdx, hoursVal) {
+      const subject = userSubjects[subIdx];
+      if (!subject) return;
+      const val = Math.max(0, parseFloat(hoursVal) || 0);
+      subjectGoals[subject] = val;
+      renderDashboard();
+      renderGoalsTable();
+      persistCurrentUserData();
+    }
+
+    function addSubjectTodoByIdx(e, subIdx) {
+      e.preventDefault();
+      const subject = userSubjects[subIdx];
+      if (!subject) return;
+      const input = document.getElementById(`todo-input-${subIdx}`);
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (!subjectTodos[subject]) subjectTodos[subject] = [];
+      subjectTodos[subject].push({
+        id: Date.now(),
+        text,
+        done: false
+      });
+
+      input.value = '';
+      saveAndRenderTodos();
+    }
+
+    function toggleSubjectTodoByIdx(subIdx, todoId) {
+      const subject = userSubjects[subIdx];
+      const list = subjectTodos[subject] || [];
+      const item = list.find(t => t.id === todoId);
+      if (item) item.done = !item.done;
+      saveAndRenderTodos();
+    }
+
+    function deleteSubjectTodoByIdx(subIdx, todoId) {
+      const subject = userSubjects[subIdx];
+      subjectTodos[subject] = (subjectTodos[subject] || []).filter(t => t.id !== todoId);
+      saveAndRenderTodos();
+    }
+
+    function clearCompletedTodos() {
+      userSubjects.forEach(sub => {
+        subjectTodos[sub] = (subjectTodos[sub] || []).filter(t => !t.done);
+      });
+      saveAndRenderTodos();
+    }
+
+    function saveAndRenderTodos() {
+      renderGoalsTable();
+      persistCurrentUserData();
+    }
+
+    function renderGoalsTable() {
+      const stats = getCombinedStats();
+      const tbody = document.getElementById('goals-table-body');
+
+      tbody.innerHTML = userSubjects.map((sub, subIdx) => {
+        const currentMins = stats.bySubject[sub] ? stats.bySubject[sub].sum : 0;
+        const goalHours = parseFloat(subjectGoals[sub]) || 0;
+        const goalMins = goalHours * 60;
+        const pct = goalMins > 0 ? Math.min(100, Math.round((currentMins / goalMins) * 100)) : 0;
+        const todos = subjectTodos[sub] || [];
+
+        return `
+          <tr class="hover:bg-zinc-900/30 transition align-top">
+            <td class="py-3.5 px-4 font-medium text-zinc-100 text-xs sm:text-sm">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 font-mono text-[10px] text-emerald-400">${getSubjectCode(sub)}</span>
+                <span>${sub}</span>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-1.5">
+                <input type="number" step="0.5" min="0" max="40" value="${goalHours}" 
+                  onchange="updateSubjectGoalByIdx(${subIdx}, this.value)"
+                  class="w-14 bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-xs font-mono text-white text-center focus:outline-none focus:border-emerald-500">
+                <span class="text-xs text-zinc-500">h</span>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-mono font-semibold text-white">${formatMinutes(currentMins)}</span>
+                  <span class="font-mono text-[11px] ${pct >= 100 ? 'text-emerald-400 font-bold' : 'text-zinc-400'}">${pct}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                  <div style="width: ${pct}%" class="h-full transition-all duration-500 ${pct >= 100 ? 'bg-emerald-400' : 'bg-blue-500'}"></div>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4">
+              <div class="space-y-2">
+                <form onsubmit="addSubjectTodoByIdx(event, ${subIdx})" class="flex gap-1.5">
+                  <input id="todo-input-${subIdx}" type="text" placeholder="Aufgabe hinzufügen..." 
+                    class="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
+                  <button type="submit" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition">+</button>
+                </form>
+
+                <div class="space-y-1">
+                  ${todos.map(t => `
+                    <div class="flex items-center justify-between bg-zinc-900/60 border border-zinc-800/70 rounded-lg px-2.5 py-1 text-xs">
+                      <button type="button" onclick="toggleSubjectTodoByIdx(${subIdx}, ${t.id})" class="flex items-center gap-2 text-left flex-1 ${t.done ? 'line-through text-zinc-500' : 'text-zinc-200'}">
+                        <span class="w-3.5 h-3.5 rounded flex items-center justify-center border ${t.done ? 'bg-emerald-500 border-emerald-500 text-zinc-950 font-bold' : 'border-zinc-700'} text-[9px]">
+                          ${t.done ? '✓' : ''}
+                        </span>
+                        <span>${t.text}</span>
+                      </button>
+                      <button type="button" onclick="deleteSubjectTodoByIdx(${subIdx}, ${t.id})" class="text-zinc-600 hover:text-red-400 ml-2">✕</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 11. TAB 5: HISTORIE & BACKUP
+    // ==========================================
+    function archiveCurrentWeek() {
+      const stats = getCombinedStats();
+      if (stats.total === 0) {
+        alert('In dieser Woche sind noch 0 Minuten verbucht.');
+        return;
+      }
+
+      const defaultLabel = `Woche vom ${new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+      const label = prompt('Name für das Archiv:', defaultLabel);
+      if (!label) return;
+
+      weekHistory.unshift({
+        id: Date.now(),
+        label,
+        date: new Date().toLocaleDateString('de-DE'),
+        total: stats.total,
+        vorlesung: stats.vorlesung,
+        zentral: stats.zentral,
+        tutor: stats.tutor,
+        bibliothek: stats.bibliothek,
+        bySubject: stats.bySubject
+      });
+
+      sessions = [];
+      resetPlannerForNewWeek();
+
+      renderDashboard();
+      renderGoalsTable();
+      renderHistory();
+      persistCurrentUserData();
+      launchFireworks();
+      switchTab('history');
+    }
+
+    function deleteHistoryEntry(id) {
+      if (!confirm('Archiv-Eintrag löschen?')) return;
+      weekHistory = weekHistory.filter(w => w.id !== id);
+      renderHistory();
+      persistCurrentUserData();
+    }
+
+    function renderHistory() {
+      document.getElementById('hist-weeks-count').textContent = weekHistory.length;
+      const semesterTotalMins = weekHistory.reduce((acc, w) => acc + w.total, 0);
+      document.getElementById('hist-total-hours').textContent = formatMinutes(semesterTotalMins);
+
+      const listEl = document.getElementById('history-list');
+      if (weekHistory.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Noch keine Woche archiviert.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = weekHistory.map(w => {
+        const subjectKeys = w.bySubject ? Object.keys(w.bySubject) : userSubjects;
+        return `
+          <div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+              <div>
+                <h3 class="text-sm font-bold text-white">${w.label}</h3>
+                <p class="text-[11px] text-zinc-500">${w.date}</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-lg font-mono font-bold text-emerald-400">${formatMinutes(w.total)}</span>
+                <button onclick="deleteHistoryEntry(${w.id})" class="text-xs text-zinc-600 hover:text-red-400">✕</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 text-xs">
+              <div class="bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-2.5">
+                <span class="text-blue-400 text-[11px]">VL</span>
+                <p class="font-mono font-bold text-zinc-100 mt-0.5">${formatMinutes(w.vorlesung)}</p>
+              </div>
+              <div class="bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-2.5">
+                <span class="text-purple-400 text-[11px]">ZÜ</span>
+                <p class="font-mono font-bold text-zinc-100 mt-0.5">${formatMinutes(w.zentral)}</p>
+              </div>
+              <div class="bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-2.5">
+                <span class="text-amber-400 text-[11px]">TÜ</span>
+                <p class="font-mono font-bold text-zinc-100 mt-0.5">${formatMinutes(w.tutor)}</p>
+              </div>
+              <div class="bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-2.5">
+                <span class="text-emerald-400 text-[11px]">Bib</span>
+                <p class="font-mono font-bold text-zinc-100 mt-0.5">${formatMinutes(w.bibliothek)}</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${subjectKeys.map(sub => {
+                const subMins = w.bySubject && w.bySubject[sub] ? w.bySubject[sub].sum : 0;
+                return `
+                  <span class="text-[11px] px-2 py-0.5 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-300">
+                    ${sub}: <strong class="font-mono text-white">${formatMinutes(subMins)}</strong>
+                  </span>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportBackup() {
+      const data = {
+        subjects: userSubjects,
+        subjectCodes: userSubjectCodes,
+        sessions,
+        plannerItems,
+        subjectGoals,
+        subjectTodos,
+        weekHistory,
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clockit-backup-${currentUser ? currentUser.key : 'user'}-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.subjects && Array.isArray(data.subjects)) userSubjects = data.subjects;
+          if (data.subjectCodes) userSubjectCodes = data.subjectCodes;
+          if (data.sessions) sessions = data.sessions;
+          if (data.plannerItems) plannerItems = data.plannerItems;
+          if (data.subjectGoals) subjectGoals = data.subjectGoals;
+          if (data.subjectTodos) subjectTodos = data.subjectTodos;
+          if (data.weekHistory) weekHistory = data.weekHistory;
+          populateSubjectDropdowns();
+          renderAll();
+        } catch (err) {
+          alert('Fehler beim Einlesen der Backup-Datei.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closePlanModal();
+        closeCelebrationModal();
+        closeCloudModal();
+        closeSubjectsModal();
+      }
+    });
+
+    init();
+  </script>
+<script type="module">
+try {
+  const { firebaseConfig } = await import('./firebase-config.js');
+  const acc = await import('./accounts.js');
+  const xl = await import('./export-excel.js');
+  acc.initAccounts(firebaseConfig, 'clockit');
+  window.ACC = { ...acc, exportToExcel: xl.exportToExcel };
+  acc.onUser(u => { handleCloudUser(u); updateCloudBadge(); });
+} catch (e) {
+  console.warn('Cloud-Modul nicht geladen', e);
+  window.dispatchEvent(new Event('acc-failed'));
+}
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
