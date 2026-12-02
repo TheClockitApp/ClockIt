@@ -32,7 +32,7 @@ service cloud.firestore {
         && request.resource.data.username is string
         && request.resource.data.username.size() <= 20
         && request.resource.data.avatar is string
-        && request.resource.data.avatar.size() <= 30000
+        && request.resource.data.avatar.size() <= 200
         && request.resource.data.stats is map;
       allow delete: if request.auth != null && request.auth.uid == id;
     }
