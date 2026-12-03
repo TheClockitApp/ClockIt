@@ -1,4 +1,4 @@
-const CACHE='clockit-v3';
+const CACHE='clockit-v4';
 const CDN=['cdn.tailwindcss.com','fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com','cdnjs.cloudflare.com'];
 const CORE=['./','./index.html','./manifest.json','./icon.svg','./accounts.js','./export-excel.js','./firebase-config.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});

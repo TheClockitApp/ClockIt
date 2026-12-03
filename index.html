@@ -304,6 +304,7 @@
             <input id="avatar-file-header" type="file" accept="image/png,image/jpeg" class="hidden" onchange="changeMyAvatar(event)">
             <span id="header-username" class="text-xs font-semibold text-zinc-200">Gast</span>
             <button onclick="logoutUser()" class="text-[11px] text-zinc-500 hover:text-zinc-200 ml-1" title="Account wechseln / Ausloggen">⇄</button>
+            <button onclick="openSettings()" class="text-[12px] text-zinc-500 hover:text-zinc-200" title="Einstellungen">⚙️</button>
           </div>
         </div>
       </div>
@@ -647,7 +648,7 @@
         <div class="flex items-center gap-2">
           <div class="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800">
             <button onclick="setLeaderboardMetric('bib')" id="lb-btn-bib" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-zinc-950 transition">
-              🔥 Pure Bib-Zeit
+              🔥 Pure Lern-Zeit
             </button>
             <button onclick="setLeaderboardMetric('total')" id="lb-btn-total" class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition">
               ⏱️ Gesamtzeit
@@ -658,6 +659,8 @@
           </button>
         </div>
       </div>
+
+      <div id="lb-period-tabs" class="flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800 w-fit"></div>
 
       <!-- Top 3 Podium -->
       <div id="leaderboard-podium" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -898,6 +901,23 @@
       } catch (err) { alert(err.message); }
     }
 
+    function openSettings() {
+      document.getElementById('set-auto').checked = !!userSettings.autoArchive;
+      document.getElementById('set-day').value = String(userSettings.day);
+      document.getElementById('set-time').value = userSettings.time || '20:00';
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+    function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
+    function saveSettings() {
+      userSettings.autoArchive = document.getElementById('set-auto').checked;
+      userSettings.day = Number(document.getElementById('set-day').value);
+      userSettings.time = document.getElementById('set-time').value || '20:00';
+      userSettings.lastAuto = lastScheduledMoment().getTime(); // nur der nächste Termin zählt, nichts rückwirkend
+      userSettings.initDone = true;
+      persistCurrentUserData();
+      closeSettings();
+    }
+
     function selectAvatar(emoji) {
       selectedAvatar = emoji;
       const pv = document.getElementById('avatar-preview'); if (pv) pv.classList.add('hidden');
@@ -986,6 +1006,7 @@
       revealAuth();
       updateHeaderProfile();
       renderAll();
+      checkAutoArchive();
     }
 
     async function handleAuthSubmit(e) {
@@ -1090,6 +1111,8 @@
       subjectGoals = accData.subjectGoals || { ...SUBJECT_PRESETS.maschinenbau.goals };
       subjectTodos = accData.subjectTodos || {};
       weekHistory = accData.weekHistory || [];
+      userSettings = { autoArchive: true, day: 0, time: '20:00', lastAuto: 0, ...(accData.settings || {}) };
+      lastArchiveTs = accData.lastArchiveTs || 0;
 
       // Sicherstellen, dass gebuchte Fächer aus Sessions/Wochenplan immer in userSubjects enthalten sind
       sessions.forEach(s => {
@@ -1131,7 +1154,10 @@
         subjectGoals,
         subjectTodos,
         weekHistory,
+        settings: userSettings,
+        lastArchiveTs,
         publicStats: {
+          periods: computePeriods(),
           username: currentUser.username,
           avatar: currentUser.avatar,
           totalMins: stats.total,
@@ -1375,12 +1401,35 @@
       renderLeaderboard();
     }
 
+    const LB_PERIODS = [['d', 'Tag'], ['w', 'Woche'], ['m', 'Monat'], ['s', 'Semester'], ['y', 'Jahr'], ['a', 'All Time']];
+    function showBars() { return leaderboardPeriod !== 'y' && leaderboardPeriod !== 'a'; }
+    function lbVal(u, metric = leaderboardMetric) {
+      const f = metric === 'bib' ? 'b' : 't';
+      const per = leaderboardPeriod, P = u.periods;
+      if (!P) return per === 'w' ? ((metric === 'bib' ? u.bibMins : u.totalMins) || 0) : 0;
+      const p = P[per]; if (!p) return 0;
+      if (per !== 'a' && p.k !== currentKeys()[per]) return 0;
+      return p[f] || 0;
+    }
+    function setLeaderboardPeriod(k) { leaderboardPeriod = k; renderLeaderboard(); }
+    function toggleLbMore() {
+      const open = lbMoreOpen || leaderboardPeriod === 'y' || leaderboardPeriod === 'a';
+      if (open) { lbMoreOpen = false; if (!showBars()) leaderboardPeriod = 'w'; } else { lbMoreOpen = true; }
+      renderLeaderboard();
+    }
+    function renderLbTabs() {
+      const el = document.getElementById('lb-period-tabs'); if (!el) return;
+      const more = lbMoreOpen || !showBars();
+      const list = LB_PERIODS.filter(([k]) => more || (k !== 'y' && k !== 'a'));
+      el.innerHTML = list.map(([k, l]) => `<button onclick="setLeaderboardPeriod('${k}')" class="px-3 py-1.5 rounded-lg text-xs transition ${k === leaderboardPeriod ? 'font-semibold bg-zinc-100 text-zinc-950' : 'font-medium text-zinc-400 hover:text-white'}">${l}</button>`).join('')
+        + `<button onclick="toggleLbMore()" class="px-2 py-1.5 text-xs text-zinc-500 hover:text-white">${more ? 'Weniger ▴' : 'Mehr ▾'}</button>`;
+    }
+
     function renderLeaderboard() {
+      renderLbTabs();
       const entries = Object.values(allUsersLeaderboard);
       entries.sort((a, b) => {
-        const valA = leaderboardMetric === 'bib' ? (a.bibMins || 0) : (a.totalMins || 0);
-        const valB = leaderboardMetric === 'bib' ? (b.bibMins || 0) : (b.totalMins || 0);
-        return valB - valA;
+        return lbVal(b) - lbVal(a);
       });
 
       const podiumEl = document.getElementById('leaderboard-podium');
@@ -1400,8 +1449,8 @@
       ];
 
       podiumEl.innerHTML = entries.slice(0, 3).map((u, idx) => {
-        const mainMins = leaderboardMetric === 'bib' ? (u.bibMins || 0) : (u.totalMins || 0);
-        const subMins = leaderboardMetric === 'bib' ? `Gesamt: ${formatMinutes(u.totalMins || 0)}` : `Bib: ${formatMinutes(u.bibMins || 0)}`;
+        const mainMins = lbVal(u);
+        const subMins = !showBars() ? '' : (leaderboardMetric === 'bib' ? `Gesamt: ${formatMinutes(lbVal(u, 'total'))}` : `Lern: ${formatMinutes(lbVal(u, 'bib'))}`);
         const isMe = currentUser && u.username.toLowerCase() === currentUser.username.toLowerCase();
 
         return `
@@ -1421,17 +1470,17 @@
               </div>
             </div>
             <div class="mt-4 pt-3 border-t border-zinc-800/80 flex items-baseline justify-between">
-              <span class="text-[11px] text-zinc-400 uppercase">${leaderboardMetric === 'bib' ? 'Bib-Zeit' : 'Gesamt'}</span>
+              <span class="text-[11px] text-zinc-400 uppercase">${leaderboardMetric === 'bib' ? 'Lern-Zeit' : 'Gesamt'}</span>
               <span class="text-xl font-mono font-extrabold text-white">${formatMinutes(mainMins)}</span>
             </div>
           </div>
         `;
       }).join('');
 
-      const maxMins = Math.max(60, ...entries.map(u => leaderboardMetric === 'bib' ? (u.bibMins || 0) : (u.totalMins || 0)));
+      const maxMins = Math.max(60, ...entries.map(u => lbVal(u)));
 
       listEl.innerHTML = entries.map((u, idx) => {
-        const mainMins = leaderboardMetric === 'bib' ? (u.bibMins || 0) : (u.totalMins || 0);
+        const mainMins = lbVal(u);
         const pct = Math.round((mainMins / maxMins) * 100);
         const isMe = currentUser && u.username.toLowerCase() === currentUser.username.toLowerCase();
 
@@ -1445,14 +1494,14 @@
                   <span class="text-sm font-semibold text-white truncate">${u.username}</span>
                   ${u.activeStatus ? `<span class="text-[10px] text-emerald-400 font-mono">● ${u.activeStatus}</span>` : ''}
                 </div>
-                <div class="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden mt-1.5">
+                ${showBars() ? `<div class="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden mt-1.5">
                   <div style="width: ${pct}%" class="h-full ${leaderboardMetric === 'bib' ? 'bg-emerald-500' : 'bg-blue-500'}"></div>
-                </div>
+                </div>` : ''}
               </div>
             </div>
             <div class="text-right shrink-0">
               <span class="text-sm font-mono font-bold text-white block">${formatMinutes(mainMins)}</span>
-              <span class="text-[10px] font-mono text-zinc-500">Bib: ${formatMinutes(u.bibMins || 0)} · Ges: ${formatMinutes(u.totalMins || 0)}</span>
+              ${showBars() ? `<span class="text-[10px] font-mono text-zinc-500">Lern: ${formatMinutes(lbVal(u, 'bib'))} · Ges: ${formatMinutes(lbVal(u, 'total'))}</span>` : ''}
             </div>
           </div>
         `;
@@ -1565,6 +1614,7 @@
         revealAuth();
       });
       setTimeout(revealAuth, 6000);
+      setInterval(checkAutoArchive, 30000);
       document.addEventListener('visibilitychange', () => { if (document.hidden) pushToCloud(); });
 
       updateTimerDisplay();
@@ -2084,7 +2134,107 @@
     // ==========================================
     // 8. ZEITBERECHNUNG & DASHBOARD
     // ==========================================
-    function getCombinedStats() {
+    // ===== PERIODS START =====
+    let lastArchiveTs = 0;
+    let userSettings = { autoArchive: true, day: 0, time: '20:00', lastAuto: 0 };
+    let leaderboardPeriod = 'w';
+    let lbMoreOpen = false;
+
+    function ymd(d) { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
+    function mondayOf(d) { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+    function semKey(d) {
+      const y = d.getFullYear(), m = d.getMonth() + 1;
+      if (m >= 4 && m <= 9) return 'SS' + y;
+      return 'WS' + (m >= 10 ? y : y - 1);
+    }
+    function sessTs(s, ref) { const t = Number(s.id); return (t > 1.4e12 && t <= Date.now() + 864e5) ? t : ref.getTime(); }
+    function plannerOccurrence(item, ref) {
+      const idx = DAYS.indexOf(item.day); if (idx < 0) return null;
+      const d = new Date(ref); d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - ((ref.getDay() + 6) % 7) + idx);
+      const [h, m] = (item.time || '08:00').split(':').map(Number);
+      d.setHours(h || 0, m || 0, 0, 0); return d;
+    }
+    function plannerCounts(item, ref) {
+      const occ = plannerOccurrence(item, ref);
+      return !!occ && occ <= ref && occ.getTime() > lastArchiveTs;
+    }
+    function liveDaily(ref = new Date()) {
+      const out = {};
+      const add = (ts, min, bib) => { const k = ymd(ts); const o = out[k] || (out[k] = { t: 0, b: 0 }); o.t += min; if (bib) o.b += min; };
+      sessions.forEach(s => add(sessTs(s, ref), s.minutes, s.type === 'Bibliothek'));
+      plannerItems.forEach(p => {
+        if (isAutoCountType(p.type) && p.autoActive !== false && plannerCounts(p, ref)) add(plannerOccurrence(p, ref), p.duration, false);
+      });
+      return out;
+    }
+    function allDaily() {
+      const out = {};
+      const merge = m => Object.entries(m).forEach(([k, v]) => { const o = out[k] || (out[k] = { t: 0, b: 0 }); o.t += v.t || 0; o.b += v.b || 0; });
+      weekHistory.forEach(w => {
+        if (w.daily) merge(w.daily);
+        else merge({ [ymd(w.id > 1.4e12 ? w.id : Date.now())]: { t: w.total || 0, b: w.bibliothek || 0 } });
+      });
+      merge(liveDaily());
+      return out;
+    }
+    function currentKeys(now = new Date()) {
+      return { d: ymd(now), w: ymd(mondayOf(now)), m: ymd(now).slice(0, 7), s: semKey(now), y: String(now.getFullYear()) };
+    }
+    function computePeriods() {
+      const K = currentKeys(), P = { d: { k: K.d, t: 0, b: 0 }, w: { k: K.w, t: 0, b: 0 }, m: { k: K.m, t: 0, b: 0 }, s: { k: K.s, t: 0, b: 0 }, y: { k: K.y, t: 0, b: 0 }, a: { t: 0, b: 0 } };
+      Object.entries(allDaily()).forEach(([k, v]) => {
+        const d = new Date(k + 'T12:00:00');
+        const hit = [];
+        if (k === K.d) hit.push('d');
+        if (ymd(mondayOf(d)) === K.w) hit.push('w');
+        if (k.slice(0, 7) === K.m) hit.push('m');
+        if (semKey(d) === K.s) hit.push('s');
+        if (k.slice(0, 4) === K.y) hit.push('y');
+        hit.push('a');
+        hit.forEach(x => { P[x].t += v.t; P[x].b += v.b; });
+      });
+      return P;
+    }
+    function lastScheduledMoment(now = new Date()) {
+      const [h, m] = (userSettings.time || '20:00').split(':').map(Number);
+      const d = new Date(now); d.setHours(h || 0, m || 0, 0, 0);
+      d.setDate(d.getDate() - ((now.getDay() - userSettings.day + 7) % 7));
+      if (d > now) d.setDate(d.getDate() - 7);
+      return d;
+    }
+    function performArchive(label, ref, archTs) {
+      const keep = [], arch = [];
+      sessions.forEach(s => (sessTs(s, ref) <= archTs ? arch : keep).push(s));
+      const all = sessions;
+      sessions = arch;
+      let stats, daily;
+      try { stats = getCombinedStats(ref); daily = liveDaily(ref); } finally { sessions = all; }
+      if (stats.total > 0) {
+        weekHistory.unshift({
+          id: archTs, label, date: ref.toLocaleDateString('de-DE'),
+          total: stats.total, vorlesung: stats.vorlesung, zentral: stats.zentral, tutor: stats.tutor,
+          bibliothek: stats.bibliothek, bySubject: stats.bySubject, daily
+        });
+      }
+      sessions = keep;
+      lastArchiveTs = archTs;
+      resetPlannerForNewWeek();
+    }
+    function checkAutoArchive() {
+      if (!currentUser || !userSettings.autoArchive || timerRunning) return;
+      const T = lastScheduledMoment();
+      if (T.getTime() <= (userSettings.lastAuto || 0)) return;
+      userSettings.lastAuto = T.getTime();
+      if (!userSettings.initDone) { userSettings.initDone = true; persistCurrentUserData(); return; }
+      const label = `Woche bis ${T.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })} (automatisch)`;
+      performArchive(label, T, T.getTime());
+      renderDashboard(); renderGoalsTable(); renderHistory();
+      persistCurrentUserData();
+    }
+    // ===== PERIODS END =====
+
+    function getCombinedStats(ref = new Date()) {
       let total = 0, vorlesung = 0, zentral = 0, tutor = 0, bibliothek = 0;
       const bySubject = {};
       userSubjects.forEach(sub => {
@@ -2104,7 +2254,7 @@
       });
 
       plannerItems.forEach(p => {
-        if (isAutoCountType(p.type) && p.autoActive !== false && hasPlannerBlockHappened(p)) {
+        if (isAutoCountType(p.type) && p.autoActive !== false && plannerCounts(p, ref)) {
           if (!bySubject[p.subject]) {
             bySubject[p.subject] = { v: 0, z: 0, t: 0, b: 0, sum: 0 };
           }
@@ -2533,30 +2683,17 @@
     // 11. TAB 5: HISTORIE & BACKUP
     // ==========================================
     function archiveCurrentWeek() {
-      const stats = getCombinedStats();
+      const now = new Date();
+      const stats = getCombinedStats(now);
       if (stats.total === 0) {
         alert('In dieser Woche sind noch 0 Minuten verbucht.');
         return;
       }
-
-      const defaultLabel = `Woche vom ${new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+      const defaultLabel = `Woche vom ${now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
       const label = prompt('Name für das Archiv:', defaultLabel);
       if (!label) return;
 
-      weekHistory.unshift({
-        id: Date.now(),
-        label,
-        date: new Date().toLocaleDateString('de-DE'),
-        total: stats.total,
-        vorlesung: stats.vorlesung,
-        zentral: stats.zentral,
-        tutor: stats.tutor,
-        bibliothek: stats.bibliothek,
-        bySubject: stats.bySubject
-      });
-
-      sessions = [];
-      resetPlannerForNewWeek();
+      performArchive(label, now, now.getTime());
 
       renderDashboard();
       renderGoalsTable();
@@ -2687,6 +2824,22 @@
 
     init();
   </script>
+<div id="settings-modal" class="hidden fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4">
+  <div class="bg-card border border-border rounded-2xl p-5 w-full max-w-sm space-y-4">
+    <div class="flex items-center justify-between"><h3 class="font-bold text-white">⚙️ Einstellungen</h3><button onclick="closeSettings()" class="text-zinc-400 hover:text-white">✕</button></div>
+    <label class="flex items-center justify-between gap-3 text-sm text-zinc-200"><span>Woche automatisch speichern</span><input id="set-auto" type="checkbox" class="w-5 h-5 accent-emerald-500"></label>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="block text-xs text-zinc-400 mb-1">Wochentag</label>
+        <select id="set-day" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100">
+          <option value="1">Montag</option><option value="2">Dienstag</option><option value="3">Mittwoch</option><option value="4">Donnerstag</option><option value="5">Freitag</option><option value="6">Samstag</option><option value="0">Sonntag</option>
+        </select></div>
+      <div><label class="block text-xs text-zinc-400 mb-1">Uhrzeit</label>
+        <input id="set-time" type="time" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100"></div>
+    </div>
+    <p class="text-[11px] text-zinc-500">Standard: Sonntag, 20:00 Uhr. Zu diesem Zeitpunkt wandert die Woche ins Archiv und der Wochenplan wird zurückgesetzt. Die App muss dafür geöffnet sein, sonst wird es beim nächsten Öffnen nachgeholt.</p>
+    <button onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-zinc-950 font-bold text-sm">Speichern</button>
+  </div>
+</div>
 <script type="module">
 try {
   const { firebaseConfig } = await import('./firebase-config.js');
