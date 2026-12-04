@@ -1,6 +1,6 @@
-const CACHE='clockit-v7';
+const CACHE='clockit-v8';
 const CDN=['cdn.tailwindcss.com','fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com','cdnjs.cloudflare.com'];
-const CORE=['./','./index.html','./manifest.json','./icon.svg','./accounts.js','./export-excel.js','./firebase-config.js','./app-data.js','./europe-map.js','./logos/eth.svg','./logos/uva.svg','./logos/default.svg','./logos/tum.svg','./logos/lmu.svg','./logos/mannheim.svg','./logos/kit.svg','./logos/darmstadt.svg'];
+const CORE=['./','./index.html','./manifest.json','./icon.svg','./accounts.js','./export-excel.js','./firebase-config.js','./app-data.js','./europe-map.js','./geo-data.js','./uni-map.js','./logos/eth.svg','./logos/uva.svg','./logos/default.svg','./logos/tum.svg','./logos/lmu.svg','./logos/mannheim.svg','./logos/kit.svg','./logos/darmstadt.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

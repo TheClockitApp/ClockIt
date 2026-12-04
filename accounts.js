@@ -60,6 +60,24 @@ export async function getLeaderboard() {
   return (await F.getDocs(F.collection(db, "publicProfiles"))).docs.map(d => ({ uid: d.id, ...d.data() }));
 }
 
+// Nutzersuche (Präfix auf dem Usernamen, Usernamen sind immer klein geschrieben)
+export async function searchUsers(prefix) {
+  const p = String(prefix || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+  if (p.length < 2) return [];
+  const q = F.query(F.collection(db, "publicProfiles"), F.orderBy("username"), F.where("username", ">=", p), F.where("username", "<=", p + "\uf8ff"), F.limit(15));
+  return (await F.getDocs(q)).docs.map(d => ({ uid: d.id, ...d.data() }));
+}
+
+// Freundschaften: Dokument friendRequests/{von}_{an}, status "pending" oder "accepted"
+export async function getFriendships() {
+  const q = F.query(F.collection(db, "friendRequests"), F.where("members", "array-contains", uid()));
+  return (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() }));
+}
+export const sendFriendRequest = to => F.setDoc(F.doc(db, "friendRequests", uid() + "_" + to),
+  { from: uid(), to, members: [uid(), to], status: "pending", createdAt: F.serverTimestamp() });
+export const acceptFriendRequest = id => F.updateDoc(F.doc(db, "friendRequests", id), { status: "accepted" });
+export const deleteFriendship = id => F.deleteDoc(F.doc(db, "friendRequests", id));
+
 // Hochschul-Datenbank (Sammlung "universities", öffentlich lesbar)
 export async function loadUniversities() {
   const q = F.query(F.collection(db, "universities"), F.limit(500));
@@ -75,6 +93,7 @@ export async function deleteAccount() {
     for (const x of (await F.getDocs(F.collection(d.ref, "data"))).docs) await F.deleteDoc(x.ref);
     await F.deleteDoc(d.ref);
   }
+  for (const f of await getFriendships()) await F.deleteDoc(F.doc(db, "friendRequests", f.id));
   await F.deleteDoc(F.doc(db, "publicProfiles", id));
   await F.deleteDoc(F.doc(db, "usernames", p.username));
   await F.deleteDoc(F.doc(db, "profiles", id));

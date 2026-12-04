@@ -42,6 +42,27 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == id;
     }
 
+    // Freundschaftsanfragen: nur die beiden Beteiligten sehen sie. Anfrage senden = Dokument "von_an" anlegen,
+    // nur der Empfänger darf auf "accepted" setzen, beide dürfen löschen (zurückziehen / ablehnen / entfernen).
+    match /friendRequests/{id} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.members;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['from','to','members','status','createdAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.members == [request.auth.uid, request.resource.data.to]
+        && request.resource.data.status == 'pending'
+        && id == request.auth.uid + '_' + request.resource.data.to
+        && exists(/databases/$(db)/documents/publicProfiles/$(request.resource.data.to));
+      allow update: if request.auth != null
+        && request.auth.uid == resource.data.to
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if request.auth != null && request.auth.uid in resource.data.members;
+    }
+
     // App-Daten: ausschließlich der Besitzer
     match /users/{id}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == id;

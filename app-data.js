@@ -48,7 +48,7 @@ window.UNIVERSITIES = [
     programs: ['maschinenbau','elektrotechnik','informatik','wirtschaftsinformatik','bauingenieurwesen','architektur','physik','mathematik','chemie','biologie','wirtschaftsingenieurwesen','lehramt','sonstiges'] }
   ,{ id: 'eth', country: 'CH', name: 'ETH Zürich', short: 'ETH Zürich', color: '#1F407A', logo: 'logos/eth.svg', city: 'Zürich', region: 'Zürich', lat: 47.376, lon: 8.548, qs: 8,
     programs: ['maschinenbau','elektrotechnik','informatik','bauingenieurwesen','architektur','physik','mathematik','chemie','biologie','medizin','sonstiges'] },
-  { id: 'uva', country: 'NL', name: 'Universiteit van Amsterdam (UvA)', short: 'UvA', color: '#BC0031', logo: 'logos/uva.svg', city: 'Amsterdam', region: 'Nordholland', lat: 52.37, lon: 4.90, qs: 60,
+  { id: 'uva', country: 'NL', name: 'Universiteit van Amsterdam (UvA)', short: 'UvA', color: '#000000', logo: 'logos/uva.svg', city: 'Amsterdam', region: 'Nordholland', lat: 52.37, lon: 4.90, qs: 60,
     programs: ['bwl','vwl','informatik','psychologie','politikwissenschaft','soziologie','jura','physik','mathematik','chemie','biologie','medizin','sonstiges'] }
 ];
 
