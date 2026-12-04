@@ -60,6 +60,12 @@ export async function getLeaderboard() {
   return (await F.getDocs(F.collection(db, "publicProfiles"))).docs.map(d => ({ uid: d.id, ...d.data() }));
 }
 
+// Hochschul-Datenbank (Sammlung "universities", öffentlich lesbar)
+export async function loadUniversities() {
+  const q = F.query(F.collection(db, "universities"), F.limit(500));
+  return (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
 // Konto komplett löschen (DSGVO: Recht auf Löschung)
 export async function deleteAccount() {
   const last = new Date(auth.currentUser.metadata.lastSignInTime).getTime();

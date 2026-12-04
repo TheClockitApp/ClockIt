@@ -287,17 +287,13 @@
 
         <!-- User Account, Subjects & Cloud Control -->
         <div class="flex items-center gap-2">
-          <button onclick="openSubjectsModal()" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-300 flex items-center gap-1 transition" title="Eigene Fächer verwalten">
-            <span>📚</span>
-            <span class="hidden sm:inline">Fächer</span>
-          </button>
 
           
           <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1">
             <span id="header-avatar" class="text-2xl cursor-pointer inline-flex items-center" title="Profilbild ändern" onclick="document.getElementById('avatar-file-header').click()">⚡</span>
             <input id="avatar-file-header" type="file" accept="image/png,image/jpeg" class="hidden" onchange="changeMyAvatar(event)">
             <span id="header-username" class="text-xs font-semibold text-zinc-200">Gast</span>
-            <button onclick="logoutUser()" class="text-[11px] text-zinc-500 hover:text-zinc-200 ml-1" title="Account wechseln / Ausloggen">⇄</button>
+            <button onclick="openLogoutMenu()" class="text-[11px] text-zinc-500 hover:text-zinc-200 ml-1" title="Account wechseln / Ausloggen">⇄</button>
             <button onclick="openSettings()" class="text-[12px] text-zinc-500 hover:text-zinc-200" title="Einstellungen">⚙️</button>
           </div>
         </div>
@@ -307,7 +303,6 @@
       <div class="flex flex-wrap items-center bg-zinc-900/90 p-1.5 rounded-2xl border border-zinc-800/90 gap-1.5 w-full lg:w-auto">
         <button onclick="switchTab('tracker')" id="tab-btn-tracker" class="flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all bg-zinc-800 text-white shadow-sm">⏱️ Fokus</button>
         <button onclick="switchTab('leaderboard')" id="tab-btn-leaderboard" class="flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all text-zinc-400 hover:text-zinc-200">🏆 Leaderboard</button>
-        <button onclick="switchTab('unis')" id="tab-btn-unis" class="flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all text-zinc-400 hover:text-zinc-200">🏫 Unis</button>
         <button onclick="switchTab('profile')" id="tab-btn-profile" class="flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all text-zinc-400 hover:text-zinc-200">👤 Profil</button>
       </div>
     </div>
@@ -649,6 +644,8 @@
         <div id="lb-period-tabs" class="flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800 w-fit"></div>
         <select id="lb-f-uni" onchange="setLbFilter()" class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200"></select>
         <select id="lb-f-prog" onchange="setLbFilter()" class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200"></select>
+        <select id="lb-f-country" onchange="setLbFilter('country')" class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200"></select>
+        <select id="lb-f-region" onchange="setLbFilter()" class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200"></select>
       </div>
 
       <!-- Top 3 Podium -->
@@ -672,15 +669,24 @@
     <!-- ========================================== -->
     <!-- TAB 5: WOCHEN-HISTORIE & BACKUP            -->
     <!-- ========================================== -->
-    <div id="view-unis" class="hidden space-y-6">
+    <div id="view-unis" class="hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-2xl font-bold text-white">🏫 Universitäten</h2>
-        <div id="uni-region-chips" class="flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800"></div>
+        <h2 class="text-2xl font-bold text-white">🏫 Uni / Hochschule</h2>
+        <span id="uni-count" class="text-xs text-zinc-400"></span>
       </div>
+      <input id="uni-search" type="search" oninput="onUniSearch(this.value)" placeholder="🔍 Suche nach Land, Bundesland, Stadt oder Uni …" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-100">
+      <div id="uni-country-chips" class="flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800 w-fit max-w-full"></div>
+      <div id="uni-region-chips" class="hidden flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800 w-fit max-w-full"></div>
       <p id="uni-qs-note" class="text-[11px] text-zinc-500"></p>
-      <div class="grid lg:grid-cols-[minmax(0,380px)_1fr] gap-6">
-        <div id="uni-map-wrap" class="relative bg-card border border-border rounded-3xl p-3">
-          <svg id="uni-map-svg" viewBox="0 0 360 490" class="w-full h-auto"></svg>
+      <div class="grid lg:grid-cols-[minmax(0,520px)_1fr] gap-6 items-start">
+        <div id="uni-map-wrap" class="relative bg-card border border-border rounded-3xl p-3 lg:sticky lg:top-4">
+          <svg id="uni-map-svg" viewBox="0 0 540 500" class="w-full h-auto rounded-2xl select-none" style="aspect-ratio:540/500"></svg>
+          <div class="absolute right-5 top-5 flex flex-col gap-1.5">
+            <button onclick="zoomBy(1.6)" class="w-9 h-9 rounded-xl bg-zinc-900/90 border border-zinc-700 text-lg text-white hover:bg-zinc-800" title="Hineinzoomen">+</button>
+            <button onclick="zoomBy(1/1.6)" class="w-9 h-9 rounded-xl bg-zinc-900/90 border border-zinc-700 text-lg text-white hover:bg-zinc-800" title="Herauszoomen">−</button>
+            <button onclick="resetMap()" class="w-9 h-9 rounded-xl bg-zinc-900/90 border border-zinc-700 text-sm text-white hover:bg-zinc-800" title="Ganz Europa">⌂</button>
+          </div>
+          <p class="text-[10px] text-zinc-500 mt-2 px-1">Tippe auf ein grünes Land, um hineinzuzoomen. Schematische Karte, nur Länder mit Hochschulen sind klickbar.</p>
           <div id="uni-tip" class="hidden absolute z-10 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-white pointer-events-none whitespace-nowrap"></div>
         </div>
         <div id="uni-list" class="space-y-3"></div>
@@ -751,6 +757,7 @@
   </main>
 
   <script src="app-data.js"></script>
+  <script src="europe-map.js"></script>
   <script>
     // ============================================================================
     // OPTIONAL: HIER EURE FIREBASE REALTIME DATABASE URL FEST EINTRAGEN
@@ -1205,16 +1212,24 @@
       syncWithCloud(false);
     }
 
-    function logoutUser() {
+    function openLogoutMenu() { document.getElementById('logout-modal').classList.remove('hidden'); }
+    function closeLogoutMenu() { document.getElementById('logout-modal').classList.add('hidden'); }
+    async function doLogout(mode) {
+      closeLogoutMenu();
       if (timerRunning) pauseTimer();
-      const pushed = pushToCloud();
-      pushed.finally(() => { if (window.ACC) ACC.logout().catch(() => {}); });
+      let ok = false;
+      try { ok = await Promise.race([pushToCloud(), new Promise(r => setTimeout(() => r(false), 4000))]); } catch (e) {}
+      if (window.ACC) { try { await Promise.race([ACC.logout(), new Promise(r => setTimeout(r, 3000))]); } catch (e) {} }
+      if (mode === 'out' && ok && currentUser) {
+        try { const acc = getLocalAccounts(); delete acc[currentUser.key]; localStorage.setItem('clockit_accounts_v1', JSON.stringify(acc)); } catch (e) {}
+      }
       currentUser = null;
       localStorage.removeItem('clockit_active_user');
       renderExistingProfileButtons();
       document.getElementById('auth-pin').value = '';
       document.getElementById('auth-overlay').classList.remove('hidden');
     }
+    function logoutUser() { return doLogout('switch'); }
 
     function renderExistingProfileButtons() {
       const _pb = document.getElementById('existing-profiles-box'); if (_pb) _pb.classList.add('hidden');
@@ -1368,6 +1383,7 @@
     function updateCloudBadge() {
       const dot = document.getElementById('cloud-dot');
       const label = document.getElementById('cloud-label');
+      if (!dot || !label) return;
       if (window.ACC && ACC.currentUser()) {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]';
         label.textContent = 'Cloud Live';
@@ -1396,14 +1412,15 @@
       if (Date.now() - _lastLb > 30000) pullLeaderboard();
     }
     async function pushToCloud() {
-      if (!currentUser || !window.ACC || !ACC.currentUser()) return;
+      if (!currentUser || !window.ACC || !ACC.currentUser()) return false;
       const a = { ...(getLocalAccounts()[currentUser.key] || {}) };
-      if (!a.key) return;
+      if (!a.key) return false;
       delete a.pinHash;
       try {
         await ACC.saveData('account', a);
         await ACC.setPublicStats(a.publicStats || {}, currentUser.avatar || '');
-      } catch (e) { console.warn('Cloud-Speichern fehlgeschlagen', e); }
+        return true;
+      } catch (e) { console.warn('Cloud-Speichern fehlgeschlagen', e); return false; }
     }
     async function pullLeaderboard() {
       _lastLb = Date.now();
@@ -1462,7 +1479,7 @@
       const vl = document.getElementById('view-leaderboard'), fu = uniById(lbFilter.uni);
       if (fu && HEX6.test(fu.color)) { vl.style.background = `linear-gradient(180deg,${fu.color}30,transparent 420px)`; vl.style.borderRadius = '24px'; vl.style.padding = '12px'; }
       else { vl.style.background = ''; vl.style.padding = ''; }
-      const entries = Object.entries(allUsersLeaderboard).map(([k, v]) => ({ ...v, _key: k })).filter(u => (!lbFilter.uni || u.uni === lbFilter.uni) && (!lbFilter.program || u.program === lbFilter.program));
+      const entries = Object.entries(allUsersLeaderboard).map(([k, v]) => ({ ...v, _key: k })).filter(u => lbMatch(u));
       entries.sort((a, b) => {
         return lbVal(b) - lbVal(a);
       });
@@ -1694,14 +1711,14 @@
       });
     }
 
-    const NAV_GROUP = { tracker: 'tracker', leaderboard: 'leaderboard', user: 'leaderboard', unis: 'unis', profile: 'profile', planner: 'profile', goals: 'profile', history: 'profile' };
-    const PROFILE_SUB = [['profile', '🏠 Übersicht'], ['planner', '📅 Wochenplan'], ['goals', '🎯 Ziele & To-Dos'], ['history', '📈 Historie']];
+    const NAV_GROUP = { tracker: 'tracker', leaderboard: 'leaderboard', user: 'leaderboard', unis: 'profile', profile: 'profile', planner: 'profile', goals: 'profile', history: 'profile' };
+    const PROFILE_SUB = [['profile', '🏠 Übersicht'], ['planner', '📅 Wochenplan'], ['goals', '🎯 Ziele & To-Dos'], ['history', '📈 Historie'], ['unis', '🏫 Uni / Hochschule']];
     function switchTab(tab) {
       ['tracker', 'planner', 'goals', 'leaderboard', 'history', 'profile', 'unis', 'user'].forEach(v => {
         const el = document.getElementById('view-' + v); if (el) el.classList.toggle('hidden', v !== tab);
       });
       const g = NAV_GROUP[tab];
-      ['tracker', 'leaderboard', 'unis', 'profile'].forEach(v => {
+      ['tracker', 'leaderboard', 'profile'].forEach(v => {
         document.getElementById('tab-btn-' + v).className = 'flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all ' + (v === g ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200');
       });
       const sub = document.getElementById('profile-subnav');
@@ -2178,72 +2195,226 @@
     // 8. ZEITBERECHNUNG & DASHBOARD
     // ==========================================
     // ===== UNIS START =====
-    let uniFocus = '', uniRegion = '', viewedUser = null;
-    const MAP_K = 60, MAP_LON0 = 5.6, MAP_LAT0 = 55.2, MAP_COS = 0.627;
-    function mapXY(lon, lat) { return [(lon - MAP_LON0) * MAP_COS * MAP_K, (MAP_LAT0 - lat) * MAP_K]; }
-    function openUniMenu(id) { uniFocus = uniById(id) ? id : ''; uniRegion = ''; switchTab('unis'); window.scrollTo(0, 0); }
-    function focusUni(id) { uniFocus = id; renderUnis(); }
-    function setUniRegion(r) { uniRegion = r; renderUnis(); }
+    let uniFocus = '', uniCountry = '', uniRegion = '', uniQuery = '', uniShown = 30, viewedUser = null;
+    let mapView = null, mapFull = null, mapAnim = 0;
+    const UNI_PAGE = 30;
+    const EM = () => window.EUROPE_MAP || { lon0: -11, lat0: 60, k: 20, cos: 0.643, lonMax: 28, latMin: 35.5, shapes: [] };
+    function mapXY(lon, lat) { const m = EM(); return [(lon - m.lon0) * m.cos * m.k, (m.lat0 - lat) * m.k]; }
+    function countryInfo(c) { return (window.COUNTRIES || {})[c] || { name: c || '', en: c || '', flag: '🏳️' }; }
+    function normStr(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
     function qsText(u) { return u.qs ? (u.qsTie ? '=' : '') + u.qs : '–'; }
+
+    // ----- Datenbank (Firestore-Sammlung "universities") + lokale Daten zusammenführen -----
+    function normalizeUni(d, base) {
+      if (!d) return null;
+      const id = String(d.id || (base && base.id) || '').toLowerCase();
+      if (!/^[a-z0-9_-]{2,30}$/.test(id)) return null;
+      const b = base || {};
+      const has = k => d[k] !== undefined && d[k] !== null;
+      const str = (k, n, def = '') => has(k) ? String(d[k]).slice(0, n) : (b[k] !== undefined ? b[k] : def);
+      const num = (k) => has(k) ? ((typeof d[k] === 'number' && isFinite(d[k])) ? d[k] : 0) : (b[k] || 0);
+      const logo = str('logo', 200, 'logos/default.svg');
+      return {
+        id, name: str('name', 100, id), short: str('short', 24, id),
+        color: has('color') ? (HEX6.test(d.color) ? d.color : '#52525b') : (b.color || '#52525b'),
+        logo: /^(logos\/[\w.\-]+|https:\/\/[^\s"'<>]+)$/.test(logo) ? logo : 'logos/default.svg',
+        city: str('city', 60), region: str('region', 60), country: has('country') ? String(d.country).slice(0, 4).toUpperCase() : (b.country || ''),
+        lat: num('lat'), lon: num('lon'), qs: num('qs'), qsTie: has('qsTie') ? !!d.qsTie : !!b.qsTie,
+        programs: (has('programs') ? (Array.isArray(d.programs) ? d.programs : []) : (b.programs || Object.keys(window.PROGRAMS || {}))).filter(p => progById(p))
+      };
+    }
+    function mergeUniversities(list) {
+      if (!Array.isArray(list)) return;
+      const cur = window.UNIVERSITIES = window.UNIVERSITIES || [];
+      list.forEach(raw => {
+        const i = cur.findIndex(u => raw && u.id === String(raw.id || '').toLowerCase());
+        const n = normalizeUni(raw, i >= 0 ? cur[i] : null);
+        if (!n) return;
+        if (i >= 0) cur[i] = n; else cur.push(n);
+      });
+      try { initAuthSelects(); renderLbFilters(); const v = document.getElementById('view-unis'); if (v && !v.classList.contains('hidden')) renderUnis(); } catch (e) {}
+    }
+
+    // ----- Karte -----
+    function shapeBox(pts) {
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    }
+    function fitBox(b, pad) {
+      const asp = mapFull.w / mapFull.h;
+      let w = (b[2] - b[0]) + 2 * pad, h = (b[3] - b[1]) + 2 * pad;
+      if (w / h > asp) h = w / asp; else w = h * asp;
+      return { x: (b[0] + b[2]) / 2 - w / 2, y: (b[1] + b[3]) / 2 - h / 2, w, h };
+    }
+    function clampView() {
+      mapView.x = Math.max(mapFull.x - mapView.w * 0.3, Math.min(mapFull.x + mapFull.w - mapView.w * 0.7, mapView.x));
+      mapView.y = Math.max(mapFull.y - mapView.h * 0.3, Math.min(mapFull.y + mapFull.h - mapView.h * 0.7, mapView.y));
+    }
+    function applyView() {
+      const svg = document.getElementById('uni-map-svg'); if (!svg || !mapView) return;
+      svg.setAttribute('viewBox', `${mapView.x} ${mapView.y} ${mapView.w} ${mapView.h}`);
+      const px = svg.getBoundingClientRect().width || 400, upp = mapView.w / px, zoom = mapFull.w / mapView.w, pins = zoom >= 1.7;
+      svg.style.touchAction = zoom > 1.01 ? 'none' : 'auto';
+      svg.querySelectorAll('.mbadge').forEach(g => { g.setAttribute('transform', `translate(${g.dataset.cx} ${g.dataset.cy}) scale(${upp})`); g.style.display = pins ? 'none' : ''; });
+      svg.querySelectorAll('.mpin').forEach(g => { g.setAttribute('transform', `translate(${(+g.dataset.x + (+g.dataset.off) * upp).toFixed(2)} ${g.dataset.y}) scale(${upp})`); g.style.display = pins ? '' : 'none'; });
+    }
+    function animateTo(t, ms = 650) {
+      cancelAnimationFrame(mapAnim);
+      const s = { ...mapView }, t0 = performance.now(), ease = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const step = now => {
+        const p = Math.min(1, (now - t0) / ms), e = ease(p);
+        ['x', 'y', 'w', 'h'].forEach(k => { mapView[k] = s[k] + (t[k] - s[k]) * e; });
+        applyView(); if (p < 1) mapAnim = requestAnimationFrame(step);
+      };
+      mapAnim = requestAnimationFrame(step);
+    }
+    function setViewNow(t) { cancelAnimationFrame(mapAnim); mapView = { ...t }; applyView(); }
+    function resetMap() { if (mapFull) animateTo({ ...mapFull }); }
+    function zoomBy(f) {
+      if (!mapView) return;
+      const nw = Math.max(mapFull.w / 25, Math.min(mapFull.w, mapView.w / f)), nh = nw * mapFull.h / mapFull.w;
+      const cx = mapView.x + mapView.w / 2, cy = mapView.y + mapView.h / 2;
+      animateTo({ x: cx - nw / 2, y: cy - nh / 2, w: nw, h: nh }, 380);
+    }
+    function zoomToCountry(c) {
+      const pts = []; EM().shapes.filter(s => s.c === c).forEach(s => s.ring.forEach(p => pts.push(mapXY(p[0], p[1]))));
+      if (pts.length) animateTo(fitBox(shapeBox(pts), 10));
+    }
+    function zoomToUni(id, animate) {
+      const u = uniById(id); if (!u || !mapFull) return;
+      const [x, y] = mapXY(u.lon, u.lat), w = mapFull.w / 9, h = w * mapFull.h / mapFull.w, t = { x: x - w / 2, y: y - h / 2, w, h };
+      animate ? animateTo(t) : setViewNow(t);
+    }
+    function zoomToUnis(list) {
+      if (!list.length || !mapFull) return;
+      if (list.length === 1) return zoomToUni(list[0].id, true);
+      animateTo(fitBox(shapeBox(list.map(u => mapXY(u.lon, u.lat))), 22));
+    }
+    function buildMap() {
+      const svg = document.getElementById('uni-map-svg'), m = EM(), unis = window.UNIVERSITIES || [];
+      const W = (m.lonMax - m.lon0) * m.cos * m.k, H = (m.lat0 - m.latMin) * m.k;
+      mapFull = { x: 0, y: 0, w: W, h: H };
+      const sig = [...new Set(unis.map(u => u.country))].sort().join(',');
+      if (svg.dataset.sig !== sig) {
+        svg.dataset.sig = sig;
+        const has = new Set(unis.map(u => u.country));
+        const land = m.shapes.map(s => {
+          const d = 'M' + s.ring.map(p => mapXY(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join('L') + 'Z', on = s.c && has.has(s.c);
+          return `<path d="${d}" ${on ? `class="cty-on" data-c="${escHtml(s.c)}" onclick="onCountryClick(this.dataset.c)" onmouseenter="showCountryTip(event,this.dataset.c)" onmouseleave="hideUniTip()"` : ''} fill="${on ? '#3a5248' : '#2b2b31'}" stroke="#5b5b66" stroke-width="0.8" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="${on ? 'cursor:pointer' : ''}"/>`;
+        }).join('');
+        svg.innerHTML = `<style>.cty-on:hover{fill:#52786a!important}</style><rect x="-500" y="-500" width="2000" height="2000" fill="#0c111b" onclick="resetMap()"/><g>${land}</g><g id="map-badges"></g><g id="map-pins"></g>`;
+      }
+      if (!mapView) mapView = { ...mapFull };
+      initMapInteract();
+    }
+    function renderMapMarkers() {
+      const svg = document.getElementById('uni-map-svg'), m = EM(), unis = window.UNIVERSITIES || [], vis = new Set(filteredUnis().map(u => u.id));
+      const byC = {}; unis.forEach(u => { (byC[u.country] = byC[u.country] || []).push(u); });
+      document.getElementById('map-badges').innerHTML = Object.keys(byC).map(c => {
+        const sh = m.shapes.filter(s => s.c === c); if (!sh.length) return '';
+        const pts = []; sh.forEach(s => s.ring.forEach(p => pts.push(mapXY(p[0], p[1])))); const b = shapeBox(pts);
+        const dim = (uniCountry && uniCountry !== c) || !byC[c].some(u => vis.has(u.id));
+        return `<g class="mbadge" data-c="${escHtml(c)}" data-cx="${((b[0] + b[2]) / 2).toFixed(1)}" data-cy="${((b[1] + b[3]) / 2).toFixed(1)}" style="cursor:pointer;opacity:${dim ? 0.3 : 1}" onclick="onCountryClick(this.dataset.c)" onmouseenter="showCountryTip(event,this.dataset.c)" onmouseleave="hideUniTip()"><circle r="13" fill="#10b981" stroke="#fff" stroke-width="2"/><text y="4.5" font-size="12" font-weight="700" text-anchor="middle" fill="#052e1b" style="pointer-events:none">${byC[c].length}</text></g>`;
+      }).join('');
+      const groups = {}; unis.forEach(u => { const k = Math.round(u.lat * 10) + '_' + Math.round(u.lon * 10); (groups[k] = groups[k] || []).push(u); });
+      document.getElementById('map-pins').innerHTML = unis.map(u => {
+        const [x, y] = mapXY(u.lon, u.lat), g = groups[Math.round(u.lat * 10) + '_' + Math.round(u.lon * 10)], off = (g.indexOf(u) - (g.length - 1) / 2) * 24;
+        const col = HEX6.test(u.color) ? u.color : '#10b981', foc = u.id === uniFocus, dim = !vis.has(u.id);
+        return `<g class="mpin" data-id="${escHtml(u.id)}" data-x="${x.toFixed(2)}" data-y="${y.toFixed(2)}" data-off="${off}" style="cursor:pointer;opacity:${dim ? 0.25 : 1}" onclick="focusUni(this.dataset.id)" onmouseenter="showUniTip(event,this.dataset.id)" onmouseleave="hideUniTip()"><circle r="${foc ? 13 : 10}" fill="${col}" stroke="#fff" stroke-width="${foc ? 3 : 2}"/><text y="26" font-size="10" text-anchor="middle" fill="#e4e4e7" style="pointer-events:none">${escHtml(u.short)}</text></g>`;
+      }).join('');
+      applyView();
+    }
+    function initMapInteract() {
+      const svg = document.getElementById('uni-map-svg'); if (svg.dataset.i) return; svg.dataset.i = '1';
+      let drag = null, moved = false;
+      svg.addEventListener('pointerdown', e => { if (!mapView || mapView.w >= mapFull.w - 1) return; drag = { x: e.clientX, y: e.clientY, vx: mapView.x, vy: mapView.y }; moved = false; });
+      window.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const upp = mapView.w / (svg.getBoundingClientRect().width || 400), dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 5) { moved = true; cancelAnimationFrame(mapAnim); }
+        if (moved) { mapView.x = drag.vx - dx * upp; mapView.y = drag.vy - dy * upp; clampView(); applyView(); }
+      });
+      window.addEventListener('pointerup', () => { drag = null; });
+      svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+      svg.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.35 : 1 / 1.35); }, { passive: false });
+    }
+    function showTip(ev, text) {
+      const tip = document.getElementById('uni-tip'), wrap = document.getElementById('uni-map-wrap'); if (!tip || !wrap) return;
+      tip.textContent = text;
+      const r = ev.currentTarget.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+      tip.style.left = Math.max(4, Math.min(w.width - 230, r.left - w.left + r.width / 2 - 100)) + 'px';
+      tip.style.top = Math.max(4, r.top - w.top - 36) + 'px';
+      tip.classList.remove('hidden');
+    }
+    function showUniTip(ev, id) { const u = uniById(id); if (u) showTip(ev, u.name + (u.qs ? '  ·  QS ' + qsText(u) : '')); }
+    function showCountryTip(ev, c) { const n = (window.UNIVERSITIES || []).filter(u => u.country === c).length; showTip(ev, `${countryInfo(c).flag} ${countryInfo(c).name} · ${n} ${n === 1 ? 'Hochschule' : 'Hochschulen'}`); }
+    function hideUniTip() { const t = document.getElementById('uni-tip'); if (t) t.classList.add('hidden'); }
+
+    // ----- Filter / Liste -----
+    function filteredUnis() {
+      const q = normStr(uniQuery.trim());
+      const list = (window.UNIVERSITIES || []).filter(u => (!uniCountry || u.country === uniCountry) && (!uniRegion || u.region === uniRegion)
+        && (!q || normStr([u.name, u.short, u.city, u.region, countryInfo(u.country).name, countryInfo(u.country).en].join(' ')).includes(q)));
+      list.sort((a, b) => (a.qs || 9999) - (b.qs || 9999));
+      if (uniFocus) { const i = list.findIndex(u => u.id === uniFocus); if (i > 0) list.unshift(list.splice(i, 1)[0]); }
+      return list;
+    }
+    function setUniCountry(c) { uniCountry = c; uniRegion = ''; uniShown = UNI_PAGE; renderUnis(); c ? zoomToCountry(c) : resetMap(); }
+    function setUniRegion(r) { uniRegion = r; uniShown = UNI_PAGE; renderUnis(); const l = filteredUnis(); r ? zoomToUnis(l) : (uniCountry ? zoomToCountry(uniCountry) : resetMap()); }
+    function onCountryClick(c) { if (!c) return; uniCountry = c; uniRegion = ''; uniShown = UNI_PAGE; renderUnis(); zoomToCountry(c); }
+    function onUniSearch(v) {
+      uniQuery = v; uniShown = UNI_PAGE; renderUnis();
+      const l = filteredUnis();
+      if (v.trim().length >= 2 && l.length) zoomToUnis(l); else if (!v.trim() && !uniCountry) resetMap();
+    }
+    function loadMoreUnis() { uniShown += UNI_PAGE; renderUnis(); }
+    function focusUni(id) { uniFocus = id; zoomToUni(id, true); renderUnis(); const l = document.getElementById('uni-list'); if (l && l.scrollIntoView) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    function openUniMenu(id) {
+      uniFocus = uniById(id) ? id : ''; uniCountry = ''; uniRegion = ''; uniQuery = ''; uniShown = UNI_PAGE;
+      const si = document.getElementById('uni-search'); if (si) si.value = '';
+      switchTab('unis');
+      if (uniFocus) zoomToUni(uniFocus, false);
+      window.scrollTo(0, 0);
+    }
     function selectUni(id) {
       if (!currentUser) return alert('Bitte erst einloggen.');
-      const base = { ...profileDefaults(), ...(profileDraft || userProfile) };
-      base.uni = id;
+      profileDraft = { ...profileDefaults(), ...userProfile, uni: id };
       const un = uniById(id);
-      if (base.program && un && !un.programs.includes(base.program)) base.program = '';
-      profileDraft = base;
+      if (profileDraft.program && un && !un.programs.includes(profileDraft.program)) profileDraft.program = '';
       saveProfile();
       switchTab('profile');
     }
-    function showUniTip(ev, id) {
-      const u = uniById(id), tip = document.getElementById('uni-tip'), wrap = document.getElementById('uni-map-wrap');
-      if (!u || !tip || !wrap) return;
-      tip.textContent = u.name;
-      const r = ev.currentTarget.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-      tip.style.left = Math.max(4, Math.min(w.width - 200, r.left - w.left + r.width / 2 - 90)) + 'px';
-      tip.style.top = (r.top - w.top - 34) + 'px';
-      tip.classList.remove('hidden');
-    }
-    function hideUniTip() { const t = document.getElementById('uni-tip'); if (t) t.classList.add('hidden'); }
     function renderUnis() {
-      const all = (window.UNIVERSITIES || []).slice().sort((a, b) => (a.qs || 9999) - (b.qs || 9999));
-      const regions = [...new Set(all.map(u => u.region).filter(Boolean))].sort();
-      document.getElementById('uni-region-chips').innerHTML = [['', 'Alle Regionen'], ...regions.map(r => [r, r])].map(([k, l]) =>
-        `<button onclick="setUniRegion(this.dataset.r)" data-r="${escHtml(k)}" class="px-3 py-1.5 rounded-lg text-xs transition ${k === uniRegion ? 'font-semibold bg-zinc-100 text-zinc-950' : 'font-medium text-zinc-400 hover:text-white'}">${escHtml(l)}</button>`).join('');
+      hideUniTip();
+      const unis = window.UNIVERSITIES || [];
+      buildMap(); renderMapMarkers();
+      const chip = (on, label, attrs) => `<button ${attrs} class="px-3 py-1.5 rounded-lg text-xs transition ${on ? 'font-semibold bg-zinc-100 text-zinc-950' : 'font-medium text-zinc-400 hover:text-white'}">${label}</button>`;
+      const countries = [...new Set(unis.map(u => u.country).filter(Boolean))].sort((a, b) => countryInfo(a).name.localeCompare(countryInfo(b).name, 'de'));
+      document.getElementById('uni-country-chips').innerHTML = chip(!uniCountry, 'Alle Länder', `data-c="" onclick="setUniCountry(this.dataset.c)"`)
+        + countries.map(c => chip(uniCountry === c, countryInfo(c).flag + ' ' + escHtml(countryInfo(c).name), `data-c="${escHtml(c)}" onclick="setUniCountry(this.dataset.c)"`)).join('');
+      const regions = uniCountry ? [...new Set(unis.filter(u => u.country === uniCountry).map(u => u.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')) : [];
+      const rbox = document.getElementById('uni-region-chips');
+      rbox.classList.toggle('hidden', regions.length < 2);
+      rbox.innerHTML = chip(!uniRegion, 'Alle Regionen', `data-r="" onclick="setUniRegion(this.dataset.r)"`) + regions.map(r => chip(uniRegion === r, escHtml(r), `data-r="${escHtml(r)}" onclick="setUniRegion(this.dataset.r)"`)).join('');
       document.getElementById('uni-qs-note').textContent = window.QS_NOTE || '';
-      const shown = all.filter(u => !uniRegion || u.region === uniRegion);
-      if (uniFocus) { const i = shown.findIndex(u => u.id === uniFocus); if (i > 0) shown.unshift(shown.splice(i, 1)[0]); }
-
-      // Karte
-      const pts = [], placed = [];
-      all.forEach(u => {
-        let [x, y] = mapXY(u.lon, u.lat); const bx = x; let n = 0;
-        while (placed.some(p => Math.hypot(p[0] - x, p[1] - y) < 18)) { n++; x = bx + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 20; }
-        placed.push([x, y]); pts.push([u, x, y]);
-      });
-      const outline = 'M' + (window.GERMANY_OUTLINE || []).map(([lo, la]) => mapXY(lo, la).map(v => v.toFixed(1)).join(',')).join(' L') + ' Z';
-      const pins = pts.map(([u, x, y]) => {
-        const dim = uniRegion && u.region !== uniRegion, foc = u.id === uniFocus, col = HEX6.test(u.color) ? u.color : '#10b981';
-        return `<g style="cursor:pointer;opacity:${dim ? 0.25 : 1}" onclick="focusUni('${u.id}')" onmouseenter="showUniTip(event,'${u.id}')" onmouseleave="hideUniTip()">
-          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${foc ? 13 : 10}" fill="${col}" stroke="#fff" stroke-width="${foc ? 3 : 2}"/>
-          <text x="${x.toFixed(1)}" y="${(y + 24).toFixed(1)}" font-size="9" text-anchor="middle" fill="#d4d4d8" style="pointer-events:none">${escHtml(u.short)}</text></g>`;
-      }).join('');
-      document.getElementById('uni-map-svg').innerHTML = `<path d="${outline}" fill="#27272a" stroke="#52525b" stroke-width="1.5" stroke-linejoin="round"/>${pins}`;
-
-      // Liste
-      document.getElementById('uni-list').innerHTML = shown.map(u => {
+      const all = filteredUnis(), page = all.slice(0, uniShown);
+      document.getElementById('uni-count').textContent = `${all.length} ${all.length === 1 ? 'Hochschule' : 'Hochschulen'}`;
+      let html = page.map(u => {
         const col = HEX6.test(u.color) ? u.color : '#10b981', mine = userProfile.uni === u.id, foc = u.id === uniFocus;
         return `<div style="background:linear-gradient(90deg,${col}35,${col}0d 70%,transparent);border-color:${col}${foc ? 'ff' : '66'};${foc ? 'box-shadow:0 0 0 2px ' + col + '88;' : ''}" class="rounded-2xl border p-4 flex items-center gap-4 flex-wrap">
           <img src="${escHtml(u.logo)}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover">
           <div class="min-w-0 flex-1">
             <h3 class="text-base font-bold text-white">${escHtml(u.name)}</h3>
-            <p class="text-xs text-zinc-300">${escHtml(u.city || '')} · ${escHtml(u.region || '')}</p>
+            <p class="text-xs text-zinc-300">${countryInfo(u.country).flag} ${escHtml(u.city || '')}${u.region ? ' · ' + escHtml(u.region) : ''} · ${escHtml(countryInfo(u.country).name)}</p>
             <p class="text-[11px] text-zinc-400 mt-1">${u.programs.filter(p => progById(p)).slice(0, 12).map(p => progById(p).emoji).join(' ')}</p>
           </div>
           <div class="text-center px-3"><p class="text-[10px] uppercase tracking-wider text-zinc-400">QS-Ranking</p><p class="text-2xl font-mono font-extrabold text-white">${qsText(u)}</p></div>
-          ${currentUser ? `<button onclick="selectUni('${mine ? '' : u.id}')" class="text-xs px-3 py-2 rounded-xl border ${mine ? 'bg-emerald-500 text-zinc-950 border-emerald-500 font-bold' : 'bg-zinc-900 border-zinc-700 text-zinc-200 hover:bg-zinc-800'}">${mine ? 'Deine Uni ✓ (entfernen)' : 'Als meine Uni wählen'}</button>` : ''}
+          ${currentUser ? `<button data-id="${escHtml(mine ? '' : u.id)}" onclick="selectUni(this.dataset.id)" class="text-xs px-3 py-2 rounded-xl border ${mine ? 'bg-emerald-500 text-zinc-950 border-emerald-500 font-bold' : 'bg-zinc-900 border-zinc-700 text-zinc-200 hover:bg-zinc-800'}">${mine ? 'Deine Uni ✓ (entfernen)' : 'Als meine Uni wählen'}</button>` : ''}
         </div>`;
-      }).join('') || '<p class="text-xs text-zinc-500">Keine Universität in dieser Region.</p>';
+      }).join('');
+      if (!all.length) html = '<p class="text-xs text-zinc-500 py-6 text-center">Keine Hochschule gefunden.</p>';
+      if (all.length > page.length) html += `<button onclick="loadMoreUnis()" class="w-full py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-200 hover:bg-zinc-800">Mehr laden (${all.length - page.length} weitere)</button>`;
+      document.getElementById('uni-list').innerHTML = html;
     }
 
     // ----- Öffentliches Profil (nur ansehen) -----
@@ -2282,8 +2453,8 @@
 
     // ===== PROFILE START =====
     let userProfile = { uni: '', program: '', programCustom: '', degree: '', degreeOther: '', semester: 0, previous: [] };
-    let profileDraft = null;
-    let lbFilter = { uni: '', program: '' };
+    let profileDraft = null, pfEdit = false;
+    let lbFilter = { uni: '', program: '', country: '', region: '' };
     const HEX6 = /^#[0-9a-fA-F]{6}$/;
     function profileDefaults() { return { uni: '', program: '', programCustom: '', degree: '', degreeOther: '', semester: 0, previous: [] }; }
     function typeLabel(t) { return t === 'Bibliothek' ? 'Lernen' : t; }
@@ -2336,6 +2507,7 @@
 
     // ----- MeinClockIt-Tab -----
     function renderProfile() {
+      pfEdit = false;
       profileDraft = JSON.parse(JSON.stringify({ ...profileDefaults(), ...userProfile }));
       renderProfileHero(); renderProfileStudy(); renderProfileCourses(); renderProfileStats(); renderProfileAchievements();
     }
@@ -2354,8 +2526,19 @@
       el.style.background = (un && HEX6.test(un.color)) ? `linear-gradient(135deg,${un.color}45,transparent 75%)` : '';
     }
     const PF_SEL = 'w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100';
+    function pfStartEdit() { profileDraft = JSON.parse(JSON.stringify({ ...profileDefaults(), ...userProfile })); pfEdit = true; renderProfileStudy(); }
+    function pfCancel() { pfEdit = false; profileDraft = JSON.parse(JSON.stringify({ ...profileDefaults(), ...userProfile })); renderProfileStudy(); }
     function renderProfileStudy() {
       const el = document.getElementById('profile-study'); if (!el) return;
+      if (!pfEdit) {
+        const un = uniById(userProfile.uni), row = (l, v) => `<div class="flex items-center justify-between gap-3 py-2 border-b border-zinc-800/70"><span class="text-xs text-zinc-400">${l}</span><span class="text-sm text-zinc-100 text-right">${v || '<span class="text-zinc-600">–</span>'}</span></div>`;
+        const sem = Number(userProfile.semester) || 0;
+        const prev = (userProfile.previous || []).map(p => escHtml(degreeLabel(p.degree, p.degreeOther) + ' ' + (p.program || '') + (p.uni ? ' · ' + p.uni : ''))).join('<br>');
+        el.innerHTML = `<div class="flex items-center justify-between"><h3 class="text-base font-semibold text-white">🎓 Mein Studium</h3><button type="button" onclick="pfStartEdit()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 hover:bg-zinc-800">✏️ Bearbeiten</button></div>
+          <div>${row('Universität', un ? escHtml(un.name) : '')}${row('Studiengang', escHtml(programLabel(userProfile.program, userProfile.programCustom)))}${row('Abschluss', escHtml(degreeLabel(userProfile.degree, userProfile.degreeOther)))}${row('Semester', sem ? sem + '. Semester' : '')}${row('Vorherige Abschlüsse', prev)}</div>
+          <p class="text-[10px] text-zinc-500">Uni, Studiengang, Abschluss und Semester sind für andere im Leaderboard sichtbar. Vorherige Abschlüsse bleiben privat.</p>`;
+        return;
+      }
       const degOpts = '<option value="">– keine Angabe –</option>' + (window.DEGREES || []).map(d => `<option value="${d.id}">${escHtml(d.label)}</option>`).join('');
       const semOpts = '<option value="0">– keine Angabe –</option>' + Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}. Semester</option>`).join('');
       el.innerHTML = `
@@ -2365,18 +2548,19 @@
           <input id="pf-programCustom" maxlength="40" placeholder="Dein Studiengang" oninput="pfSet('programCustom',this.value)" class="${PF_SEL} mt-2 hidden"></div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block text-xs text-zinc-400 mb-1">Abschluss (woran ich arbeite)</label><select id="pf-degree" onchange="pfSet('degree',this.value);pfToggle()" class="${PF_SEL}">${degOpts}</select>
-            <input id="pf-degreeOther" maxlength="30" placeholder="Abschluss" oninput="pfSet('degreeOther',this.value)" class="${PF_SEL} mt-2 hidden"></div>
+            <input id="pf-degreeOther" maxlength="30" placeholder="Eigenen Abschluss eintragen" oninput="pfSet('degreeOther',this.value)" class="${PF_SEL} mt-2 hidden"></div>
           <div><label class="block text-xs text-zinc-400 mb-1">Semester</label><div class="flex items-center gap-2"><button type="button" onclick="pfSem(-1)" class="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 text-lg text-zinc-200 hover:bg-zinc-800">−</button><input id="pf-semester" type="number" min="0" max="30" placeholder="–" oninput="pfSet('semester',Math.max(0,Math.min(30,Number(this.value)||0)))" class="${PF_SEL} text-center"><button type="button" onclick="pfSem(1)" class="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 text-lg text-zinc-200 hover:bg-zinc-800">+</button></div></div>
         </div>
         <div><label class="block text-xs text-zinc-400 mb-1.5">Vorherige Abschlüsse</label>
           <div id="pf-prev-list" class="space-y-1.5 mb-2"></div>
           <div class="grid grid-cols-3 gap-2">
-            <select id="pf-prev-degree" class="${PF_SEL}">${degOpts.replace('– keine Angabe –', 'Abschluss')}</select>
+            <select id="pf-prev-degree" onchange="document.getElementById('pf-prev-degreeOther').classList.toggle('hidden',this.value!=='other')" class="${PF_SEL}">${degOpts.replace('– keine Angabe –', 'Abschluss')}</select>
             <input id="pf-prev-program" maxlength="40" placeholder="Studiengang" class="${PF_SEL}">
             <input id="pf-prev-uni" maxlength="40" placeholder="Uni" class="${PF_SEL}">
           </div>
+          <input id="pf-prev-degreeOther" maxlength="30" placeholder="Eigenen Abschluss eintragen" class="${PF_SEL} mt-2 hidden">
           <button type="button" onclick="addPrevDegree()" class="mt-2 text-xs px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:bg-zinc-800">+ Hinzufügen</button></div>
-        <div class="flex items-center gap-3"><button type="button" onclick="saveProfile()" class="px-4 py-2 rounded-xl bg-emerald-500 text-zinc-950 font-bold text-sm">Speichern</button><span id="pf-saved" class="text-xs text-emerald-400 hidden">Gespeichert ✓</span></div>
+        <div class="flex items-center gap-3"><button type="button" onclick="saveProfile()" class="px-4 py-2 rounded-xl bg-emerald-500 text-zinc-950 font-bold text-sm">Speichern</button><button type="button" onclick="pfCancel()" class="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm">Abbrechen</button><span id="pf-saved" class="text-xs text-emerald-400 hidden">Gespeichert ✓</span></div>
         <p class="text-[10px] text-zinc-500">Uni, Studiengang, Abschluss und Semester sind für andere im Leaderboard sichtbar. Vorherige Abschlüsse bleiben privat.</p>`;
       pfRefresh();
     }
@@ -2405,16 +2589,16 @@
     }
     function pfPrev() {
       const el = document.getElementById('pf-prev-list'); if (!el) return;
-      el.innerHTML = (profileDraft.previous || []).map((p, i) => `<div class="flex items-center justify-between gap-2 text-xs bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5"><span class="text-zinc-200 truncate">${escHtml(degreeLabel(p.degree, ''))} ${escHtml(p.program || '')}${p.uni ? ' · ' + escHtml(p.uni) : ''}</span><button type="button" onclick="removePrevDegree(${i})" class="text-zinc-500 hover:text-red-400">✕</button></div>`).join('') || '<p class="text-[11px] text-zinc-500">Noch keine eingetragen.</p>';
+      el.innerHTML = (profileDraft.previous || []).map((p, i) => `<div class="flex items-center justify-between gap-2 text-xs bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5"><span class="text-zinc-200 truncate">${escHtml(degreeLabel(p.degree, p.degreeOther))} ${escHtml(p.program || '')}${p.uni ? ' · ' + escHtml(p.uni) : ''}</span><button type="button" onclick="removePrevDegree(${i})" class="text-zinc-500 hover:text-red-400">✕</button></div>`).join('') || '<p class="text-[11px] text-zinc-500">Noch keine eingetragen.</p>';
     }
     function addPrevDegree() {
-      const degree = document.getElementById('pf-prev-degree').value;
+      const degree = document.getElementById('pf-prev-degree').value, degreeOther = document.getElementById('pf-prev-degreeOther').value.trim().slice(0, 30);
       const program = document.getElementById('pf-prev-program').value.trim().slice(0, 40);
       const uni = document.getElementById('pf-prev-uni').value.trim().slice(0, 40);
       if (!degree && !program) return;
       if ((profileDraft.previous || []).length >= 10) return alert('Maximal 10 Einträge.');
-      (profileDraft.previous = profileDraft.previous || []).push({ degree, program, uni });
-      ['pf-prev-program', 'pf-prev-uni'].forEach(i => document.getElementById(i).value = '');
+      (profileDraft.previous = profileDraft.previous || []).push({ degree, degreeOther: degree === 'other' ? degreeOther : '', program, uni });
+      ['pf-prev-program', 'pf-prev-uni', 'pf-prev-degreeOther'].forEach(i => document.getElementById(i).value = '');
       pfPrev();
     }
     function removePrevDegree(i) { profileDraft.previous.splice(i, 1); pfPrev(); }
@@ -2428,11 +2612,11 @@
         degree: (window.DEGREES || []).some(x => x.id === d.degree) ? d.degree : '',
         degreeOther: String(d.degreeOther || '').slice(0, 30),
         semester: Math.max(0, Math.min(30, Number(d.semester) || 0)),
-        previous: (d.previous || []).slice(0, 10)
+        previous: (d.previous || []).slice(0, 10).map(x => ({ degree: String(x.degree || '').slice(0, 20), degreeOther: String(x.degreeOther || '').slice(0, 30), program: String(x.program || '').slice(0, 40), uni: String(x.uni || '').slice(0, 40) }))
       };
+      pfEdit = false;
       persistCurrentUserData();
-      renderProfileHero();
-      const s = document.getElementById('pf-saved'); if (s) { s.classList.remove('hidden'); setTimeout(() => s.classList.add('hidden'), 2000); }
+      renderProfileHero(); renderProfileStudy();
     }
     function renderProfileCourses() {
       const el = document.getElementById('profile-courses'); if (!el) return;
@@ -2500,18 +2684,39 @@
     }
 
     // ----- Leaderboard: Filter -----
+    function lbMatch(u, skip) {
+      const un = uniById(u.uni);
+      return (skip === 'uni' || !lbFilter.uni || u.uni === lbFilter.uni)
+        && (skip === 'prog' || !lbFilter.program || u.program === lbFilter.program)
+        && (!lbFilter.country || (un && un.country === lbFilter.country))
+        && (!lbFilter.region || (un && un.region === lbFilter.region));
+    }
     function renderLbFilters() {
-      const su = document.getElementById('lb-f-uni'), sp = document.getElementById('lb-f-prog'); if (!su || !sp) return;
-      const uh = '<option value="">🎓 Alle Unis</option>' + (window.UNIVERSITIES || []).map(u => `<option value="${u.id}">${escHtml(u.short)}</option>`).join('');
+      const su = document.getElementById('lb-f-uni'), sp = document.getElementById('lb-f-prog'), sc = document.getElementById('lb-f-country'), sr = document.getElementById('lb-f-region'); if (!su || !sp || !sc || !sr) return;
+      const unis = window.UNIVERSITIES || [];
+      const cs = [...new Set(unis.map(u => u.country).filter(Boolean))].sort((a, b) => countryInfo(a).name.localeCompare(countryInfo(b).name, 'de'));
+      const ch = '<option value="">🌍 Alle Länder</option>' + cs.map(c => `<option value="${escHtml(c)}">${countryInfo(c).flag} ${escHtml(countryInfo(c).name)}</option>`).join('');
+      if (sc.dataset.sig !== ch) { sc.innerHTML = ch; sc.dataset.sig = ch; }
+      sc.value = lbFilter.country;
+      const rs = [...new Set(unis.filter(u => !lbFilter.country || u.country === lbFilter.country).map(u => u.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+      if (lbFilter.region && !rs.includes(lbFilter.region)) lbFilter.region = '';
+      const rh = '<option value="">📍 Alle Bundesländer / Regionen</option>' + rs.map(r => `<option value="${escHtml(r)}">${escHtml(r)}</option>`).join('');
+      if (sr.dataset.sig !== rh) { sr.innerHTML = rh; sr.dataset.sig = rh; }
+      sr.value = lbFilter.region;
+      const us = unis.filter(u => (!lbFilter.country || u.country === lbFilter.country) && (!lbFilter.region || u.region === lbFilter.region));
+      if (lbFilter.uni && !us.some(u => u.id === lbFilter.uni)) lbFilter.uni = '';
+      const uh = '<option value="">🎓 Alle Unis</option>' + us.map(u => `<option value="${escHtml(u.id)}">${escHtml(u.short)}</option>`).join('');
       if (su.dataset.sig !== uh) { su.innerHTML = uh; su.dataset.sig = uh; }
       su.value = lbFilter.uni;
-      const present = new Set(Object.values(allUsersLeaderboard).filter(u => !lbFilter.uni || u.uni === lbFilter.uni).map(u => u.program).filter(Boolean));
+      const present = new Set(Object.values(allUsersLeaderboard).filter(u => lbMatch(u, 'prog')).map(u => u.program).filter(Boolean));
       if (lbFilter.program) present.add(lbFilter.program);
       const ph = '<option value="">📚 Alle Studiengänge</option>' + [...present].filter(id => progById(id)).map(id => `<option value="${id}">${progById(id).emoji} ${escHtml(progById(id).name)}</option>`).join('');
       if (sp.dataset.sig !== ph) { sp.innerHTML = ph; sp.dataset.sig = ph; }
       sp.value = lbFilter.program;
     }
-    function setLbFilter() {
+    function setLbFilter(from) {
+      lbFilter.country = document.getElementById('lb-f-country').value;
+      if (from === 'country') lbFilter.region = ''; else lbFilter.region = document.getElementById('lb-f-region').value;
       lbFilter.uni = document.getElementById('lb-f-uni').value;
       lbFilter.program = document.getElementById('lb-f-prog').value;
       renderLeaderboard();
@@ -3212,6 +3417,15 @@
   <span id="cloud-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
   <span id="cloud-label">Lokal</span>
 </button>
+<div id="logout-modal" class="hidden fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4" onclick="if(event.target===this)closeLogoutMenu()">
+  <div class="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 w-full max-w-sm space-y-3">
+    <h3 class="text-lg font-bold text-white">Willst du den Account wechseln oder ausloggen?</h3>
+    <p class="text-xs text-zinc-400">Deine Daten werden vorher in der Cloud gespeichert.</p>
+    <button onclick="doLogout('switch')" class="w-full py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold">⇄ Account wechseln</button>
+    <button onclick="doLogout('out')" class="w-full py-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 text-sm font-semibold">🚪 Ausloggen</button>
+    <button onclick="closeLogoutMenu()" class="w-full py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm">Abbrechen</button>
+  </div>
+</div>
 <div id="settings-modal" class="hidden fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4">
   <div class="bg-card border border-border rounded-2xl p-5 w-full max-w-sm space-y-4">
     <div class="flex items-center justify-between"><h3 class="font-bold text-white">⚙️ Einstellungen</h3><button onclick="closeSettings()" class="text-zinc-400 hover:text-white">✕</button></div>
@@ -3236,6 +3450,7 @@ try {
   acc.initAccounts(firebaseConfig, 'clockit');
   window.ACC = { ...acc, exportToExcel: xl.exportToExcel };
   acc.onUser(u => { handleCloudUser(u); updateCloudBadge(); });
+  acc.loadUniversities().then(l => mergeUniversities(l)).catch(() => {});
 } catch (e) {
   console.warn('Cloud-Modul nicht geladen', e);
   window.dispatchEvent(new Event('acc-failed'));
