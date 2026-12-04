@@ -292,13 +292,9 @@
             <span class="hidden sm:inline">Fächer</span>
           </button>
 
-          <button onclick="manualSync()" id="cloud-status-btn" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-400 flex items-center gap-1.5 transition" title="Cloud-Synchronisation für Leaderboard einrichten">
-            <span id="cloud-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-            <span id="cloud-label">Lokal</span>
-          </button>
-
+          
           <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1">
-            <span id="header-avatar" class="text-xs cursor-pointer inline-flex items-center" title="Profilbild ändern" onclick="document.getElementById('avatar-file-header').click()">⚡</span>
+            <span id="header-avatar" class="text-2xl cursor-pointer inline-flex items-center" title="Profilbild ändern" onclick="document.getElementById('avatar-file-header').click()">⚡</span>
             <input id="avatar-file-header" type="file" accept="image/png,image/jpeg" class="hidden" onchange="changeMyAvatar(event)">
             <span id="header-username" class="text-xs font-semibold text-zinc-200">Gast</span>
             <button onclick="logoutUser()" class="text-[11px] text-zinc-500 hover:text-zinc-200 ml-1" title="Account wechseln / Ausloggen">⇄</button>
@@ -307,31 +303,19 @@
         </div>
       </div>
 
-      <!-- 5-Tab Navigation -->
-      <div class="flex flex-wrap items-center bg-zinc-900/90 p-1 rounded-xl border border-zinc-800/90 gap-1 w-full lg:w-auto">
-        <button onclick="switchTab('tracker')" id="tab-btn-tracker" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-zinc-800 text-white shadow-sm">
-          ⏱️ Fokus
-        </button>
-        <button onclick="switchTab('planner')" id="tab-btn-planner" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200">
-          📅 Wochenplan
-        </button>
-        <button onclick="switchTab('goals')" id="tab-btn-goals" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200">
-          🎯 Ziele & To-Dos
-        </button>
-        <button onclick="switchTab('leaderboard')" id="tab-btn-leaderboard" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200">
-          🏆 Leaderboard
-        </button>
-        <button onclick="switchTab('profile')" id="tab-btn-profile" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200">
-          👤 MeinClockIt
-        </button>
-        <button onclick="switchTab('history')" id="tab-btn-history" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200">
-          📈 Historie
-        </button>
+      <!-- Haupt-Navigation -->
+      <div class="flex flex-wrap items-center bg-zinc-900/90 p-1.5 rounded-2xl border border-zinc-800/90 gap-1.5 w-full lg:w-auto">
+        <button onclick="switchTab('tracker')" id="tab-btn-tracker" class="flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all bg-zinc-800 text-white shadow-sm">⏱️ Fokus</button>
+        <button onclick="switchTab('leaderboard')" id="tab-btn-leaderboard" class="flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all text-zinc-400 hover:text-zinc-200">🏆 Leaderboard</button>
+        <button onclick="switchTab('unis')" id="tab-btn-unis" class="flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all text-zinc-400 hover:text-zinc-200">🏫 Unis</button>
+        <button onclick="switchTab('profile')" id="tab-btn-profile" class="flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all text-zinc-400 hover:text-zinc-200">👤 Profil</button>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+
+    <div id="profile-subnav" class="hidden"></div>
 
     <!-- ========================================== -->
     <!-- TAB 1: TIMER & WOCHENÜBERSICHT             -->
@@ -688,6 +672,27 @@
     <!-- ========================================== -->
     <!-- TAB 5: WOCHEN-HISTORIE & BACKUP            -->
     <!-- ========================================== -->
+    <div id="view-unis" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-2xl font-bold text-white">🏫 Universitäten</h2>
+        <div id="uni-region-chips" class="flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800"></div>
+      </div>
+      <p id="uni-qs-note" class="text-[11px] text-zinc-500"></p>
+      <div class="grid lg:grid-cols-[minmax(0,380px)_1fr] gap-6">
+        <div id="uni-map-wrap" class="relative bg-card border border-border rounded-3xl p-3">
+          <svg id="uni-map-svg" viewBox="0 0 360 490" class="w-full h-auto"></svg>
+          <div id="uni-tip" class="hidden absolute z-10 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-white pointer-events-none whitespace-nowrap"></div>
+        </div>
+        <div id="uni-list" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <div id="view-user" class="hidden space-y-6">
+      <button onclick="switchTab('leaderboard')" class="text-sm px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:bg-zinc-800">← Zurück zum Leaderboard</button>
+      <div id="user-hero" class="bg-card border border-border rounded-3xl p-6"></div>
+      <div id="user-stats" class="bg-card border border-border rounded-3xl p-5"></div>
+    </div>
+
     <div id="view-profile" class="hidden space-y-6">
       <div id="profile-hero" class="bg-card border border-border rounded-3xl p-5"></div>
       <div class="grid lg:grid-cols-2 gap-6">
@@ -872,9 +877,9 @@
     // ---------- Profilbild (Foto) ----------
     const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
     function escHtml(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-    function avatarHtml(av) {
+    function avatarHtml(av, size = '1.5em') {
       if (typeof av === 'string' && av.length < 40000 && PHOTO_RE.test(av)) {
-        return `<img src="${av}" alt="" style="width:1.5em;height:1.5em;border-radius:9999px;object-fit:cover;display:inline-block">`;
+        return `<img src="${av}" alt="" style="width:${size};height:${size};border-radius:9999px;object-fit:cover;display:inline-block">`;
       }
       return escHtml(av || '⚡');
     }
@@ -1457,7 +1462,7 @@
       const vl = document.getElementById('view-leaderboard'), fu = uniById(lbFilter.uni);
       if (fu && HEX6.test(fu.color)) { vl.style.background = `linear-gradient(180deg,${fu.color}30,transparent 420px)`; vl.style.borderRadius = '24px'; vl.style.padding = '12px'; }
       else { vl.style.background = ''; vl.style.padding = ''; }
-      const entries = Object.values(allUsersLeaderboard).filter(u => (!lbFilter.uni || u.uni === lbFilter.uni) && (!lbFilter.program || u.program === lbFilter.program));
+      const entries = Object.entries(allUsersLeaderboard).map(([k, v]) => ({ ...v, _key: k })).filter(u => (!lbFilter.uni || u.uni === lbFilter.uni) && (!lbFilter.program || u.program === lbFilter.program));
       entries.sort((a, b) => {
         return lbVal(b) - lbVal(a);
       });
@@ -1484,19 +1489,19 @@
         const isMe = currentUser && u.username.toLowerCase() === currentUser.username.toLowerCase();
 
         return `
-          <div style="${tintStyle(u, 'podium')}" class="rounded-3xl border p-5 flex flex-col justify-between ${podiumColors[idx]} relative overflow-hidden">
+          <div data-k="${escHtml(u._key)}" onclick="openUserProfile(this.dataset.k)" style="${tintStyle(u, 'podium')}" class="cursor-pointer hover:brightness-110 rounded-3xl border p-5 flex flex-col justify-between ${podiumColors[idx]} relative overflow-hidden">
             <div class="flex items-center justify-between mb-3">
               <span class="text-2xl">${medals[idx]}</span>
               ${u.activeStatus ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 animate-pulse">🟢 ${escHtml(u.activeStatus)}</span>` : ''}
             </div>
             <div class="flex items-center gap-2.5 my-1">
-              <span class="text-2xl inline-flex items-center">${avatarHtml(u.avatar)}</span>
+              <span class="text-5xl inline-flex items-center">${avatarHtml(u.avatar)}</span>
               <div>
                 <h4 class="text-base font-bold text-white flex items-center gap-1.5">
                   ${escHtml(u.username)}
                   ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-normal">Du</span>` : ''}
                 </h4>
-                <p class="text-[11px] text-zinc-200 flex items-center gap-1.5">${uniBadge(u, 16)} ${studyLine(u)}</p>
+                <p class="text-[11px] text-zinc-200 flex items-center gap-1.5">${lbFilter.uni ? '' : uniBadge(u, 28)} ${studyLine(u)}</p>
                 <p class="text-[11px] text-zinc-400">${subMins}</p>
               </div>
             </div>
@@ -1516,16 +1521,16 @@
         const isMe = currentUser && u.username.toLowerCase() === currentUser.username.toLowerCase();
 
         return `
-          <div style="${tintStyle(u, isMe ? 'me' : 'row')}" class="bg-zinc-900/70 border ${isMe ? 'border-emerald-500/40' : 'border-zinc-800/80'} rounded-2xl p-3.5 flex items-center justify-between gap-4">
+          <div data-k="${escHtml(u._key)}" onclick="openUserProfile(this.dataset.k)" style="${tintStyle(u, isMe ? 'me' : 'row')}" class="cursor-pointer hover:brightness-110 bg-zinc-900/70 border ${isMe ? 'border-emerald-500/40' : 'border-zinc-800/80'} rounded-2xl p-3.5 flex items-center justify-between gap-4">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <span class="w-6 text-xs font-mono font-bold text-zinc-400 text-center">#${idx + 1}</span>
-              <span class="text-lg shrink-0 inline-flex items-center">${avatarHtml(u.avatar)}</span>
+              <span class="text-3xl shrink-0 inline-flex items-center">${avatarHtml(u.avatar)}</span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                   <span class="text-sm font-semibold text-white truncate">${escHtml(u.username)}</span>
                   ${u.activeStatus ? `<span class="text-[10px] text-emerald-400 font-mono">● ${escHtml(u.activeStatus)}</span>` : ''}
                 </div>
-                <div class="text-[10px] text-zinc-300 mt-0.5 flex items-center gap-1.5 truncate">${uniBadge(u, 14)} ${studyLine(u)}</div>
+                <div class="text-[10px] text-zinc-300 mt-0.5 flex items-center gap-1.5 truncate">${lbFilter.uni ? '' : uniBadge(u, 24)} ${studyLine(u)}</div>
                 ${showBars() ? `<div class="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden mt-1.5">
                   <div style="width: ${pct}%" class="h-full ${leaderboardMetric === 'bib' ? 'bg-emerald-500' : 'bg-blue-500'}"></div>
                 </div>` : ''}
@@ -1689,21 +1694,25 @@
       });
     }
 
+    const NAV_GROUP = { tracker: 'tracker', leaderboard: 'leaderboard', user: 'leaderboard', unis: 'unis', profile: 'profile', planner: 'profile', goals: 'profile', history: 'profile' };
+    const PROFILE_SUB = [['profile', '🏠 Übersicht'], ['planner', '📅 Wochenplan'], ['goals', '🎯 Ziele & To-Dos'], ['history', '📈 Historie']];
     function switchTab(tab) {
-      const views = ['tracker', 'planner', 'goals', 'leaderboard', 'history', 'profile'];
-      views.forEach(v => {
-        const viewEl = document.getElementById(`view-${v}`);
-        const btnEl = document.getElementById(`tab-btn-${v}`);
-        if (v === tab) {
-          viewEl.classList.remove('hidden');
-          btnEl.className = "flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-zinc-800 text-white shadow-sm";
-        } else {
-          viewEl.classList.add('hidden');
-          btnEl.className = "flex-1 lg:flex-initial px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-zinc-200";
-        }
+      ['tracker', 'planner', 'goals', 'leaderboard', 'history', 'profile', 'unis', 'user'].forEach(v => {
+        const el = document.getElementById('view-' + v); if (el) el.classList.toggle('hidden', v !== tab);
       });
+      const g = NAV_GROUP[tab];
+      ['tracker', 'leaderboard', 'unis', 'profile'].forEach(v => {
+        document.getElementById('tab-btn-' + v).className = 'flex-1 lg:flex-initial px-5 py-3 rounded-xl text-base font-semibold transition-all ' + (v === g ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200');
+      });
+      const sub = document.getElementById('profile-subnav');
+      if (g === 'profile') {
+        sub.classList.remove('hidden');
+        sub.innerHTML = '<div class="flex flex-wrap gap-2 mb-6">' + PROFILE_SUB.map(([k, l]) => `<button onclick="switchTab('${k}')" class="px-5 py-2.5 rounded-xl text-sm font-semibold transition ${k === tab ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white'}">${l}</button>`).join('') + '</div>';
+      } else { sub.classList.add('hidden'); sub.innerHTML = ''; }
       if (tab === 'leaderboard') syncWithCloud(false);
       if (tab === 'profile') renderProfile();
+      if (tab === 'unis') renderUnis();
+      if (tab === 'user') renderUserProfile();
     }
 
     function toggleDrawer(id) {
@@ -2168,6 +2177,109 @@
     // ==========================================
     // 8. ZEITBERECHNUNG & DASHBOARD
     // ==========================================
+    // ===== UNIS START =====
+    let uniFocus = '', uniRegion = '', viewedUser = null;
+    const MAP_K = 60, MAP_LON0 = 5.6, MAP_LAT0 = 55.2, MAP_COS = 0.627;
+    function mapXY(lon, lat) { return [(lon - MAP_LON0) * MAP_COS * MAP_K, (MAP_LAT0 - lat) * MAP_K]; }
+    function openUniMenu(id) { uniFocus = uniById(id) ? id : ''; uniRegion = ''; switchTab('unis'); window.scrollTo(0, 0); }
+    function focusUni(id) { uniFocus = id; renderUnis(); }
+    function setUniRegion(r) { uniRegion = r; renderUnis(); }
+    function qsText(u) { return u.qs ? (u.qsTie ? '=' : '') + u.qs : '–'; }
+    function selectUni(id) {
+      if (!currentUser) return alert('Bitte erst einloggen.');
+      const base = { ...profileDefaults(), ...(profileDraft || userProfile) };
+      base.uni = id;
+      const un = uniById(id);
+      if (base.program && un && !un.programs.includes(base.program)) base.program = '';
+      profileDraft = base;
+      saveProfile();
+      switchTab('profile');
+    }
+    function showUniTip(ev, id) {
+      const u = uniById(id), tip = document.getElementById('uni-tip'), wrap = document.getElementById('uni-map-wrap');
+      if (!u || !tip || !wrap) return;
+      tip.textContent = u.name;
+      const r = ev.currentTarget.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+      tip.style.left = Math.max(4, Math.min(w.width - 200, r.left - w.left + r.width / 2 - 90)) + 'px';
+      tip.style.top = (r.top - w.top - 34) + 'px';
+      tip.classList.remove('hidden');
+    }
+    function hideUniTip() { const t = document.getElementById('uni-tip'); if (t) t.classList.add('hidden'); }
+    function renderUnis() {
+      const all = (window.UNIVERSITIES || []).slice().sort((a, b) => (a.qs || 9999) - (b.qs || 9999));
+      const regions = [...new Set(all.map(u => u.region).filter(Boolean))].sort();
+      document.getElementById('uni-region-chips').innerHTML = [['', 'Alle Regionen'], ...regions.map(r => [r, r])].map(([k, l]) =>
+        `<button onclick="setUniRegion(this.dataset.r)" data-r="${escHtml(k)}" class="px-3 py-1.5 rounded-lg text-xs transition ${k === uniRegion ? 'font-semibold bg-zinc-100 text-zinc-950' : 'font-medium text-zinc-400 hover:text-white'}">${escHtml(l)}</button>`).join('');
+      document.getElementById('uni-qs-note').textContent = window.QS_NOTE || '';
+      const shown = all.filter(u => !uniRegion || u.region === uniRegion);
+      if (uniFocus) { const i = shown.findIndex(u => u.id === uniFocus); if (i > 0) shown.unshift(shown.splice(i, 1)[0]); }
+
+      // Karte
+      const pts = [], placed = [];
+      all.forEach(u => {
+        let [x, y] = mapXY(u.lon, u.lat); const bx = x; let n = 0;
+        while (placed.some(p => Math.hypot(p[0] - x, p[1] - y) < 18)) { n++; x = bx + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 20; }
+        placed.push([x, y]); pts.push([u, x, y]);
+      });
+      const outline = 'M' + (window.GERMANY_OUTLINE || []).map(([lo, la]) => mapXY(lo, la).map(v => v.toFixed(1)).join(',')).join(' L') + ' Z';
+      const pins = pts.map(([u, x, y]) => {
+        const dim = uniRegion && u.region !== uniRegion, foc = u.id === uniFocus, col = HEX6.test(u.color) ? u.color : '#10b981';
+        return `<g style="cursor:pointer;opacity:${dim ? 0.25 : 1}" onclick="focusUni('${u.id}')" onmouseenter="showUniTip(event,'${u.id}')" onmouseleave="hideUniTip()">
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${foc ? 13 : 10}" fill="${col}" stroke="#fff" stroke-width="${foc ? 3 : 2}"/>
+          <text x="${x.toFixed(1)}" y="${(y + 24).toFixed(1)}" font-size="9" text-anchor="middle" fill="#d4d4d8" style="pointer-events:none">${escHtml(u.short)}</text></g>`;
+      }).join('');
+      document.getElementById('uni-map-svg').innerHTML = `<path d="${outline}" fill="#27272a" stroke="#52525b" stroke-width="1.5" stroke-linejoin="round"/>${pins}`;
+
+      // Liste
+      document.getElementById('uni-list').innerHTML = shown.map(u => {
+        const col = HEX6.test(u.color) ? u.color : '#10b981', mine = userProfile.uni === u.id, foc = u.id === uniFocus;
+        return `<div style="background:linear-gradient(90deg,${col}35,${col}0d 70%,transparent);border-color:${col}${foc ? 'ff' : '66'};${foc ? 'box-shadow:0 0 0 2px ' + col + '88;' : ''}" class="rounded-2xl border p-4 flex items-center gap-4 flex-wrap">
+          <img src="${escHtml(u.logo)}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover">
+          <div class="min-w-0 flex-1">
+            <h3 class="text-base font-bold text-white">${escHtml(u.name)}</h3>
+            <p class="text-xs text-zinc-300">${escHtml(u.city || '')} · ${escHtml(u.region || '')}</p>
+            <p class="text-[11px] text-zinc-400 mt-1">${u.programs.filter(p => progById(p)).slice(0, 12).map(p => progById(p).emoji).join(' ')}</p>
+          </div>
+          <div class="text-center px-3"><p class="text-[10px] uppercase tracking-wider text-zinc-400">QS-Ranking</p><p class="text-2xl font-mono font-extrabold text-white">${qsText(u)}</p></div>
+          ${currentUser ? `<button onclick="selectUni('${mine ? '' : u.id}')" class="text-xs px-3 py-2 rounded-xl border ${mine ? 'bg-emerald-500 text-zinc-950 border-emerald-500 font-bold' : 'bg-zinc-900 border-zinc-700 text-zinc-200 hover:bg-zinc-800'}">${mine ? 'Deine Uni ✓ (entfernen)' : 'Als meine Uni wählen'}</button>` : ''}
+        </div>`;
+      }).join('') || '<p class="text-xs text-zinc-500">Keine Universität in dieser Region.</p>';
+    }
+
+    // ----- Öffentliches Profil (nur ansehen) -----
+    function openUserProfile(key) {
+      const u = allUsersLeaderboard[key]; if (!u) return;
+      if (currentUser && (key === currentUser.uid || key === currentUser.key)) return switchTab('profile');
+      viewedUser = { ...u, _key: key };
+      switchTab('user'); window.scrollTo(0, 0);
+    }
+    function userPeriodVal(u, per, f) {
+      const P = u.periods;
+      if (!P) return per === 'w' ? ((f === 'b' ? u.bibMins : u.totalMins) || 0) : 0;
+      const p = P[per]; if (!p) return 0;
+      if (per !== 'a' && p.k !== currentKeys()[per]) return 0;
+      return p[f] || 0;
+    }
+    function renderUserProfile() {
+      const u = viewedUser, hero = document.getElementById('user-hero'), st = document.getElementById('user-stats');
+      if (!u || !hero) return;
+      const un = uniById(u.uni), line = studyLine(u);
+      hero.innerHTML = `<div class="flex items-center gap-6 flex-wrap">
+        <div class="inline-flex items-center" style="font-size:128px;line-height:1">${avatarHtml(u.avatar, '1em')}</div>
+        <div class="min-w-0 flex-1">
+          <h2 class="text-3xl font-bold text-white">${escHtml(u.username)}</h2>
+          <p class="text-sm text-zinc-200 mt-1 flex items-center gap-2">${un ? uniBadge(u, 44) + ' ' + escHtml(un.name) : 'Keine Uni angegeben'}</p>
+          ${line ? `<p class="text-base text-zinc-100 mt-1">${line}</p>` : ''}
+          ${u.activeStatus ? `<p class="text-xs text-emerald-400 mt-2">● ${escHtml(u.activeStatus)}</p>` : ''}
+        </div></div>`;
+      hero.style.background = (un && HEX6.test(un.color)) ? `linear-gradient(135deg,${un.color}45,transparent 75%)` : '';
+      const per = [['d', 'Heute'], ['w', 'Woche'], ['m', 'Monat'], ['s', 'Semester'], ['y', 'Jahr'], ['a', 'All Time']];
+      st.innerHTML = `<h3 class="text-base font-semibold text-white mb-3">📊 Statistiken</h3><div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">${per.map(([k, l]) =>
+        `<div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3"><p class="text-[10px] uppercase tracking-wider text-zinc-400">${l}</p><p class="text-lg font-mono font-bold text-white mt-0.5">${formatMinutes(userPeriodVal(u, k, 'b'))}</p><p class="text-[10px] text-zinc-500 font-mono">Gesamt ${formatMinutes(userPeriodVal(u, k, 't'))}</p></div>`).join('')}</div>
+        <p class="text-[10px] text-zinc-500 mt-3">Große Zahl = Lern-Zeit. Dies ist ein fremdes Profil, du kannst nichts verändern.</p>`;
+    }
+    // ===== UNIS END =====
+
     // ===== PROFILE START =====
     let userProfile = { uni: '', program: '', programCustom: '', degree: '', degreeOther: '', semester: 0, previous: [] };
     let profileDraft = null;
@@ -2194,7 +2306,7 @@
     }
     function uniBadge(u, size = 18) {
       const un = uniById(u.uni); if (!un) return '';
-      return `<img src="${escHtml(un.logo)}" alt="${escHtml(un.short)}" title="${escHtml(un.name)}" style="width:${size}px;height:${size}px;border-radius:5px;object-fit:cover;display:inline-block;vertical-align:middle">`;
+      return `<img src="${escHtml(un.logo)}" alt="${escHtml(un.short)}" title="${escHtml(un.name)}" onclick="event.stopPropagation();openUniMenu('${un.id}')" style="width:${size}px;height:${size}px;border-radius:${Math.round(size / 5)}px;object-fit:cover;display:inline-block;vertical-align:middle;cursor:pointer;flex-shrink:0">`;
     }
     function tintStyle(u, kind) {
       const un = uniById(u.uni); if (!un || !HEX6.test(un.color)) return '';
@@ -2230,32 +2342,31 @@
     function renderProfileHero() {
       const el = document.getElementById('profile-hero'); if (!el || !currentUser) return;
       const un = uniById(userProfile.uni), line = studyLine(userProfile);
-      el.innerHTML = `<div class="flex items-center gap-4 flex-wrap">
-        <button onclick="document.getElementById('avatar-file-header').click()" class="text-5xl inline-flex items-center" title="Profilbild ändern">${avatarHtml(currentUser.avatar)}</button>
+      el.innerHTML = `<div class="flex items-center gap-6 flex-wrap">
+        <button onclick="document.getElementById('avatar-file-header').click()" class="inline-flex items-center" style="font-size:128px;line-height:1" title="Profilbild ändern">${avatarHtml(currentUser.avatar, '1em')}</button>
         <div class="min-w-0 flex-1">
-          <h2 class="text-xl font-bold text-white">${escHtml(currentUser.username)}</h2>
-          <p class="text-xs text-zinc-300 mt-0.5 flex items-center gap-2">${un ? uniBadge(userProfile, 20) + ' ' + escHtml(un.name) : 'Noch keine Uni gewählt'}</p>
-          ${line ? `<p class="text-sm text-zinc-100 mt-1">${line}</p>` : ''}
+          <h2 class="text-3xl font-bold text-white">${escHtml(currentUser.username)}</h2>
+          <p class="text-sm text-zinc-200 mt-1 flex items-center gap-2">${un ? uniBadge(userProfile, 44) + ' ' + escHtml(un.name) : 'Noch keine Uni gewählt'}</p>
+          ${line ? `<p class="text-base text-zinc-100 mt-1">${line}</p>` : ''}
+          <button onclick="document.getElementById('avatar-file-header').click()" class="mt-3 text-xs px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:bg-zinc-800">📷 Foto ändern</button>
         </div>
-        <button onclick="document.getElementById('avatar-file-header').click()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:bg-zinc-800">📷 Foto ändern</button>
       </div>`;
       el.style.background = (un && HEX6.test(un.color)) ? `linear-gradient(135deg,${un.color}45,transparent 75%)` : '';
     }
     const PF_SEL = 'w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100';
     function renderProfileStudy() {
       const el = document.getElementById('profile-study'); if (!el) return;
-      const unis = (window.UNIVERSITIES || []).map(u => `<button type="button" onclick="pickUni('${u.id}')" data-uni="${u.id}" class="pf-uni flex flex-col items-center gap-1 p-2 rounded-xl border transition"><img src="${escHtml(u.logo)}" alt="" style="width:40px;height:40px;border-radius:8px;object-fit:cover"><span class="text-[10px] text-zinc-200 text-center leading-tight">${escHtml(u.short)}</span></button>`).join('');
       const degOpts = '<option value="">– keine Angabe –</option>' + (window.DEGREES || []).map(d => `<option value="${d.id}">${escHtml(d.label)}</option>`).join('');
       const semOpts = '<option value="0">– keine Angabe –</option>' + Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}. Semester</option>`).join('');
       el.innerHTML = `
         <h3 class="text-base font-semibold text-white">🎓 Mein Studium</h3>
-        <div><label class="block text-xs text-zinc-400 mb-1.5">Universität</label><div class="grid grid-cols-3 sm:grid-cols-5 gap-2">${unis}</div></div>
+        <div><label class="block text-xs text-zinc-400 mb-1.5">Universität</label><div id="pf-uni-box"></div></div>
         <div><label class="block text-xs text-zinc-400 mb-1">Studiengang</label><select id="pf-program" onchange="pfSet('program',this.value);pfToggle()" class="${PF_SEL}"></select>
           <input id="pf-programCustom" maxlength="40" placeholder="Dein Studiengang" oninput="pfSet('programCustom',this.value)" class="${PF_SEL} mt-2 hidden"></div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block text-xs text-zinc-400 mb-1">Abschluss (woran ich arbeite)</label><select id="pf-degree" onchange="pfSet('degree',this.value);pfToggle()" class="${PF_SEL}">${degOpts}</select>
             <input id="pf-degreeOther" maxlength="30" placeholder="Abschluss" oninput="pfSet('degreeOther',this.value)" class="${PF_SEL} mt-2 hidden"></div>
-          <div><label class="block text-xs text-zinc-400 mb-1">Semester</label><select id="pf-semester" onchange="pfSet('semester',Number(this.value))" class="${PF_SEL}">${semOpts}</select></div>
+          <div><label class="block text-xs text-zinc-400 mb-1">Semester</label><div class="flex items-center gap-2"><button type="button" onclick="pfSem(-1)" class="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 text-lg text-zinc-200 hover:bg-zinc-800">−</button><input id="pf-semester" type="number" min="0" max="30" placeholder="–" oninput="pfSet('semester',Math.max(0,Math.min(30,Number(this.value)||0)))" class="${PF_SEL} text-center"><button type="button" onclick="pfSem(1)" class="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 text-lg text-zinc-200 hover:bg-zinc-800">+</button></div></div>
         </div>
         <div><label class="block text-xs text-zinc-400 mb-1.5">Vorherige Abschlüsse</label>
           <div id="pf-prev-list" class="space-y-1.5 mb-2"></div>
@@ -2271,16 +2382,13 @@
     }
     function pfRefresh() {
       const d = profileDraft;
-      document.querySelectorAll('.pf-uni').forEach(b => {
-        const un = uniById(b.dataset.uni), on = b.dataset.uni === d.uni;
-        b.style.borderColor = on ? (un && HEX6.test(un.color) ? un.color : '#10b981') : '#27272a';
-        b.style.background = on ? ((un && HEX6.test(un.color)) ? un.color + '33' : '#10b98122') : 'transparent';
-      });
+      const un0 = uniById(d.uni);
+      document.getElementById('pf-uni-box').innerHTML = `<div class="flex items-center gap-3 flex-wrap">${un0 ? uniBadge(d, 40) + `<span class="text-sm text-zinc-100">${escHtml(un0.name)}</span>` : '<span class="text-sm text-zinc-500">Keine Uni gewählt</span>'}<button type="button" onclick="openUniMenu('${un0 ? un0.id : ''}')" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:bg-zinc-800">🏫 ${un0 ? 'Uni ändern' : 'Uni wählen'} →</button></div>`;
       const sp = document.getElementById('pf-program'); fillProgramSelect(sp, d.uni, d.program); sp.value = d.program || '';
       document.getElementById('pf-programCustom').value = d.programCustom || '';
       document.getElementById('pf-degree').value = d.degree || '';
       document.getElementById('pf-degreeOther').value = d.degreeOther || '';
-      document.getElementById('pf-semester').value = String(d.semester || 0);
+      document.getElementById('pf-semester').value = d.semester ? d.semester : '';
       pfToggle(); pfPrev();
     }
     function pfToggle() {
@@ -2288,6 +2396,7 @@
       document.getElementById('pf-degreeOther').classList.toggle('hidden', profileDraft.degree !== 'other');
     }
     function pfSet(k, v) { profileDraft[k] = v; }
+    function pfSem(n) { const v = Math.max(0, Math.min(30, (Number(profileDraft.semester) || 0) + n)); profileDraft.semester = v; document.getElementById('pf-semester').value = v ? v : ''; }
     function pickUni(id) {
       profileDraft.uni = (profileDraft.uni === id) ? '' : id;
       const un = uniById(profileDraft.uni);
@@ -2323,7 +2432,7 @@
       };
       persistCurrentUserData();
       renderProfileHero();
-      const s = document.getElementById('pf-saved'); s.classList.remove('hidden'); setTimeout(() => s.classList.add('hidden'), 2000);
+      const s = document.getElementById('pf-saved'); if (s) { s.classList.remove('hidden'); setTimeout(() => s.classList.add('hidden'), 2000); }
     }
     function renderProfileCourses() {
       const el = document.getElementById('profile-courses'); if (!el) return;
@@ -3099,6 +3208,10 @@
 
     init();
   </script>
+<button onclick="manualSync()" id="cloud-status-btn" class="fixed bottom-3 left-3 z-40 px-3 py-1.5 rounded-full bg-zinc-900/95 hover:bg-zinc-800 border border-zinc-800 text-[11px] text-zinc-400 flex items-center gap-1.5 transition shadow-lg" title="Cloud-Status. Klick = jetzt speichern">
+  <span id="cloud-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
+  <span id="cloud-label">Lokal</span>
+</button>
 <div id="settings-modal" class="hidden fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4">
   <div class="bg-card border border-border rounded-2xl p-5 w-full max-w-sm space-y-4">
     <div class="flex items-center justify-between"><h3 class="font-bold text-white">⚙️ Einstellungen</h3><button onclick="closeSettings()" class="text-zinc-400 hover:text-white">✕</button></div>
