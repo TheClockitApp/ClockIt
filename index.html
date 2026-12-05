@@ -2230,7 +2230,15 @@
     // ===== UNIS START =====
     let uniFocus = '', uniCountry = '', uniRegion = '', uniQuery = '', uniShown = 30, viewedUser = null, mapReady = false, userBack = 'leaderboard';
     const UNI_PAGE = 30;
-    function countryInfo(c) { return (window.COUNTRIES || {})[c] || { name: c || '', en: c || '', flag: '🏳️' }; }
+    function countryInfo(c) {
+      const k = (window.COUNTRIES || {})[c]; if (k) return k;
+      let name = c || '', en = c || '', flag = '🏳️';
+      if (/^[A-Z]{2}$/.test(c || '')) {
+        try { flag = String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))); } catch (e) {}
+        try { name = new Intl.DisplayNames(['de'], { type: 'region' }).of(c) || c; en = new Intl.DisplayNames(['en'], { type: 'region' }).of(c) || c; } catch (e) {}
+      }
+      return (window.COUNTRIES = window.COUNTRIES || {})[c] = { name, en, flag };
+    }
     function normStr(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
     function qsText(u) { return u.qs ? (u.qsTie ? '=' : '') + u.qs : '–'; }
     function accentOf(u) {   // sehr dunkle Unifarben (z. B. Schwarz) bekommen für Ränder einen sichtbaren Grauton
@@ -2252,7 +2260,7 @@
       return {
         id, name: str('name', 100, id), short: str('short', 24, id),
         color: has('color') ? (HEX6.test(d.color) ? d.color : '#52525b') : (b.color || '#52525b'),
-        logo: /^(logos\/[\w.\-]+|https:\/\/[^\s"'<>]+)$/.test(logo) ? logo : 'logos/default.svg',
+        logo: /^(logos\/(?:[\w\-]+\/)*[\w\-]+\.(?:svg|png|webp|jpe?g)|https:\/\/[^\s"'<>]+)$/.test(logo) ? logo : 'logos/default.svg',
         city: str('city', 60), region: str('region', 60), country: has('country') ? String(d.country).slice(0, 4).toUpperCase() : (b.country || ''),
         lat: num('lat'), lon: num('lon'), qs: num('qs'), qsTie: has('qsTie') ? !!d.qsTie : !!b.qsTie,
         programs: (has('programs') ? (Array.isArray(d.programs) ? d.programs : []) : (b.programs || Object.keys(window.PROGRAMS || {}))).filter(p => progById(p))
@@ -2269,6 +2277,30 @@
       });
       try { initAuthSelects(); renderLbFilters(); const v = document.getElementById('view-unis'); if (v && !v.classList.contains('hidden')) renderUnis(); } catch (e) {}
     }
+
+    // ----- Importierte Hochschulen (logos/universities/index.json, erzeugt von tools/import-logos.py) -----
+    // Handgepflegte Einträge aus app-data.js gewinnen immer; doppelte Namen/IDs werden übersprungen.
+    function canonName(n) {
+      const stop = new Set('university universitat universite universidad college hochschule fachhochschule of the der die das und fur de la le et du des di da del y in zu am an'.split(' '));
+      const fold = String(n || '').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      return (fold.match(/[a-z0-9]+/g) || []).filter(t => !stop.has(t)).sort().join(' ');
+    }
+    function mergeImportedUnis(list) {
+      if (!Array.isArray(list)) return;
+      const cur = window.UNIVERSITIES = window.UNIVERSITIES || [];
+      const ids = new Set(cur.map(u => u.id)), names = new Set(cur.map(u => canonName(u.name)));
+      const fresh = list.filter(r => r && typeof r === 'object' && !ids.has(String(r.id || '').toLowerCase()) && !names.has(canonName(r.name)));
+      if (fresh.length) mergeUniversities(fresh);
+    }
+    setTimeout(() => {
+      const KEY = 'clockit_unis_extra_v1';
+      try { mergeImportedUnis(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {}
+      fetch('logos/universities/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(list => {
+        if (!Array.isArray(list)) return;
+        mergeImportedUnis(list);
+        try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 2000))); } catch (e) {}
+      }).catch(() => {});
+    }, 0);
 
     // ----- Durchsuchbare Auswahl (Dropdown mit Suche, zweistufig für Land → Bundesland) -----
     const PK = {}, pkState = {};

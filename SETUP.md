@@ -30,3 +30,7 @@ Die App kennt die Hochschulen aus `app-data.js` (Fallback, funktioniert offline)
 - Die Karte (`uni-map.js`) zeichnet Europa, Deutschland mit Bundesländern und einen Globus (weit herauszoomen oder 🌍). Mausrad, Pinch und Ziehen funktionieren.
 - Die Umrisse in `europe-map.js` und `geo-data.js` sind **von Hand vereinfacht gezeichnet** und keine amtlichen Grenzen. Für exakte Grenzen die Dateien durch Natural-Earth-Daten (GeoJSON, in Längen-/Breitengrad-Ringe umgewandelt) ersetzen.
 - Neues klickbares Land: in `europe-map.js` bei der passenden Form `c:''` auf den Ländercode setzen. Neue Bundesländer: Eintrag in `geo-data.js` unter `states` (Name muss exakt dem Feld `region` der Hochschulen entsprechen).
+
+## Hochschul-Logos importieren
+
+Das Skript `tools/import-logos.py` erzeugt aus logo.dev und/oder Wikipedia einen Ordner `logos/universities/` (ein Unterordner pro Hochschule mit `logo.png` und `uni.json` samt Farbe plus `index.json`). Hochladen genügt, die App lädt die Liste automatisch. Anleitung, Duplikatbericht und Farbkorrekturen: `tools/README-logos.md`.
