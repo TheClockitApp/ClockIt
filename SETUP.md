@@ -14,7 +14,7 @@ Die App kennt die Hochschulen aus `app-data.js` (Fallback, funktioniert offline)
 1. Firestore-Regeln neu veröffentlichen (`firestore-rules.txt` enthält jetzt den Block `match /universities/{id}`: alle dürfen lesen, niemand schreibt aus der App).
 2. Firebase-Konsole → Firestore → „Sammlung starten“ → ID `universities`. Dokument-ID = Kürzel (z. B. `fu-berlin`).
 3. Felder: `name`, `short`, `country` (DE/CH/NL …), `region` (Bundesland), `city`, `lat`, `lon` (Zahlen), `qs` (Zahl), `qsTie` (boolean, optional), `color` (z. B. `#99cc00`), `logo` (z. B. `logos/fu-berlin.svg`, Datei in den Ordner `logos` hochladen), `programs` (Array, optional – leer = alle).
-4. Neue Länder erscheinen im Filter automatisch. Klickbar auf der Karte sind aber nur Länder, deren Umriss in `europe-map.js` einen Code hat (aktuell DE, CH, NL). Für ein weiteres Land dort bei der passenden Form `c:''` auf den Ländercode setzen.
+4. Neue Länder erscheinen im Filter automatisch. Klickbar auf der Karte ist jedes Land, das mindestens eine Hochschule hat und dessen Umriss in `map-data.js` vorkommt (Europa, USA, Kanada, Mexiko, Mittelamerika, Karibik, Grönland sind enthalten). Ein neues Land braucht außerdem einen Eintrag in `COUNTRIES` in `app-data.js` (Name, Flagge).
 
 ## Social / Freunde
 
@@ -27,9 +27,11 @@ Die App kennt die Hochschulen aus `app-data.js` (Fallback, funktioniert offline)
 
 ## Karte
 
-- Die Karte (`uni-map.js`) zeichnet Europa, Deutschland mit Bundesländern und einen Globus (weit herauszoomen oder 🌍). Mausrad, Pinch und Ziehen funktionieren.
-- Die Umrisse in `europe-map.js` und `geo-data.js` sind **von Hand vereinfacht gezeichnet** und keine amtlichen Grenzen. Für exakte Grenzen die Dateien durch Natural-Earth-Daten (GeoJSON, in Längen-/Breitengrad-Ringe umgewandelt) ersetzen.
-- Neues klickbares Land: in `europe-map.js` bei der passenden Form `c:''` auf den Ländercode setzen. Neue Bundesländer: Eintrag in `geo-data.js` unter `states` (Name muss exakt dem Feld `region` der Hochschulen entsprechen).
+- Die Karte (`uni-map.js`) zeichnet Europa und Nordamerika mit Küsten und Grenzen, Deutschland mit Bundesländern und einen Globus (weit herauszoomen oder 🌍). Mausrad, Pinch und Ziehen funktionieren. Unis sind Punkte und wachsen beim Heranzoomen zu Logo-Plaketten (so groß, wie der Platz zum Nachbarn erlaubt; Unis ohne eigenes Logo bleiben Punkte).
+- Die Ländergrenzen stehen in `map-data.js`. Diese Datei wird **erzeugt**: Quellen sind die Python-Dateien in `tools/mapsrc/`, gebaut wird mit `python3 tools/build-map.py` (braucht Python 3, numpy, scipy und Pillow). Beschreibung und Vorschau-Befehl: `tools/README-map.md`.
+- Alle Umrisse sind **von Hand gezeichnete Näherungen** und keine amtlichen Grenzen. Für exakte Grenzen die Quellen durch Natural-Earth-Daten ersetzen. Nicht enthalten: US-Bundesstaaten, kanadische Provinzen, Länder außerhalb Europas/Nordamerikas (dort gibt es nur grobe Kontinentflächen in `geo-data.js`).
+- Neue Bundesländer von Deutschland: Eintrag in `geo-data.js` unter `states` (Name muss exakt dem Feld `region` der Hochschulen entsprechen).
+- Nach Änderungen an Kartendateien die Cache-Version in `sw.js` (`CACHE`) erhöhen.
 
 ## Hochschul-Logos importieren
 

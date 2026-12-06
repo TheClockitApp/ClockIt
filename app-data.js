@@ -73,7 +73,7 @@ window.ACHIEVEMENTS = [];
 window.QS_NOTE = 'QS World University Rankings 2027 (veröffentlicht Juni 2026). Karte schematisch.';
 
 
-// Länder (Code = uni.country). Für die Karte zusätzlich eine Form in europe-map.js anlegen.
+// Länder (Code = uni.country). Für die Karte muss der Umriss des Landes in map-data.js vorkommen (siehe tools/README-map.md).
 window.COUNTRIES = {
   DE: { name: 'Deutschland', en: 'Germany', flag: '🇩🇪' },
   CH: { name: 'Schweiz', en: 'Switzerland', flag: '🇨🇭' },

@@ -295,6 +295,7 @@
             <span id="header-username" class="text-xs font-semibold text-zinc-200">Gast</span>
             <button onclick="openLogoutMenu()" class="text-[11px] text-zinc-500 hover:text-zinc-200 ml-1" title="Account wechseln / Ausloggen">⇄</button>
             <button onclick="openSettings()" class="text-[12px] text-zinc-500 hover:text-zinc-200" title="Einstellungen">⚙️</button>
+            <button id="version-tag" onclick="openChangelog()" class="relative text-[10px] leading-none font-mono text-zinc-500 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-600 rounded-md px-1.5 py-1 transition" title="Was ist neu?">v.a.09<span id="version-dot" class="hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400"></span></button>
           </div>
         </div>
       </div>
@@ -405,7 +406,7 @@
 
               <!-- Fach & Kategorie Auswahl -->
               <div class="space-y-2.5 mb-4">
-                <select id="timer-subject" class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-emerald-500 transition">
+                <select id="timer-subject" onchange="saveTimerState()" class="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-emerald-500 transition">
                 </select>
                 <div class="grid grid-cols-4 gap-1.5" id="timer-type-group">
                   <button type="button" onclick="setTimerType('Bibliothek')" data-type="Bibliothek" class="timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 transition">Lernen</button>
@@ -442,7 +443,7 @@
 
               <!-- Stoppuhr-Info (Nur im Stoppuhr-Modus sichtbar) -->
               <div id="stopwatch-info-row" class="hidden text-center text-xs text-zinc-400 mb-5 py-1">
-                Läuft im Hintergrund weiter – klicke unten auf <strong class="text-emerald-400">Zeit verbuchen</strong>, wenn du fertig bist.
+                Läuft im Hintergrund weiter – auch bei gesperrtem Handy oder geschlossener App. Mit <strong class="text-emerald-400">Clock it!</strong> speicherst du die Zeit.
               </div>
 
               <!-- Steuerung -->
@@ -450,13 +451,14 @@
                 <button id="timer-start-btn" onclick="toggleTimer()" class="col-span-2 py-2.5 px-4 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition shadow-lg shadow-emerald-500/20">
                   ▶ Clock in
                 </button>
-                <button onclick="resetTimer()" class="col-span-1 py-2.5 px-3 rounded-xl font-medium text-sm bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition">
+                <button onclick="resetTimerClick()" class="col-span-1 py-2.5 px-3 rounded-xl font-medium text-sm bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition">
                   Reset
                 </button>
               </div>
-              <button id="timer-finish-early-btn" onclick="finishTimerEarly()" class="hidden w-full mt-2.5 py-2 px-4 rounded-xl font-medium text-xs bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition">
-                ✓ Bisherige Zeit verbuchen & beenden
+              <button id="timer-clockit-btn" onclick="clockIt()" class="hidden w-full mt-2.5 py-3 px-4 rounded-xl font-bold text-sm bg-white hover:bg-zinc-200 text-zinc-950 transition shadow-lg shadow-white/10">
+                <span id="timer-clockit-label">Clock it!</span>
               </button>
+              <p id="timer-clockit-hint" class="text-center text-[11px] text-zinc-500 mt-1.5">Gespeichert wird erst, wenn du auf <strong class="text-zinc-300">Clock it!</strong> drückst.</p>
             </div>
           </div>
 
@@ -775,7 +777,7 @@
   </main>
 
   <script src="app-data.js"></script>
-  <script src="europe-map.js"></script>
+  <script src="map-data.js"></script>
   <script src="geo-data.js"></script>
   <script src="uni-map.js"></script>
   <script>
@@ -951,6 +953,45 @@
         if (window.ACC && ACC.currentUser()) pushToCloud().then(pullLeaderboard);
       } catch (err) { alert(err.message); }
     }
+
+    // ===== CHANGELOG START =====
+    const APP_VERSION = 'v.a.09';
+    const CHANGELOG = [
+      { v: 'v.a.09', date: '06.12.2026', items: [
+        'Karte: „Berlin“ und „Brandenburg“ stehen jetzt an der richtigen Stelle (Beschriftung sitzt im Inneren des Bundeslands statt am Schwerpunkt).',
+        'Karte: komplett neu gezeichnet – deutlich genauere Küsten und Landesgrenzen in Europa und Nordamerika (USA, Kanada, Mexiko, Mittelamerika, Karibik), dazu die Großen Seen. Linien sind glatter, das Bild ist auf Handy-Displays schärfer. (Handgezeichnete Näherung, keine amtlichen Grenzen.)',
+        'Karte: Ländernamen erscheinen beim Heranzoomen, ohne sich zu überlappen; Bundesland-Namen weichen Uni-Namen aus.',
+        'Karte: Die Unis, die schon da sind, zeigen beim Heranzoomen ihr Profilbild (Logo) statt eines Punkts – so groß, wie der Platz zum Nachbarn erlaubt.',
+        'Stoppuhr: zählt jetzt auch im Hintergrund weiter, bei gesperrtem Handy und sogar bei geschlossener App.',
+        'Zeit wird erst gespeichert, wenn du auf „Clock it!“ drückst – das gilt für Stoppuhr und Countdown. Läuft der Countdown ab, bleibt die Uhr auf 00:00 stehen und wartet auf „Clock it!“.',
+        'Reset und Moduswechsel fragen nach, bevor ungespeicherte Zeit verworfen wird.',
+        'Neu: Versionsnummer neben dem Zahnrad mit dieser Liste.',
+        'Für dich als Admin: Import-Skript für Uni-Logos (tools/import-logos.py) mit Duplikat-Bericht.'
+      ] },
+      { v: 'v.a.08', date: '05.12.2026', items: [
+        'Social-Tab: Freunde suchen, Anfragen senden und annehmen, „Zuletzt gesucht“.',
+        'Bestenliste mit Freunde-Filter, Länder-, Bundesland-, Uni- und Studiengang-Filtern mit Suchfeld.',
+        'Uni-Karte mit Globus-Ansicht und Bundesländern; Institution-Feld im Profil.'
+      ] }
+    ];
+    function openChangelog() {
+      const body = document.getElementById('changelog-body');
+      body.innerHTML = CHANGELOG.map((c, i) => `<section>
+        <h4 class="text-sm font-semibold ${i ? 'text-zinc-400' : 'text-emerald-300'} mb-1.5">${escHtml(c.v)}${i === 0 ? ' · aktuell' : ''} <span class="text-[11px] font-normal text-zinc-500">${escHtml(c.date)}</span></h4>
+        <ul class="space-y-1.5 text-[13px] ${i ? 'text-zinc-400' : 'text-zinc-200'} list-disc pl-4 marker:text-zinc-600">${c.items.map(t => '<li>' + escHtml(t) + '</li>').join('')}</ul></section>`).join('');
+      document.getElementById('changelog-sub').textContent = 'Änderungen seit ' + (CHANGELOG[1] ? CHANGELOG[1].v : 'dem Start');
+      document.getElementById('changelog-modal').classList.remove('hidden');
+      try { localStorage.setItem('clockit_seen_version', APP_VERSION); } catch (e) {}
+      document.getElementById('version-dot').classList.add('hidden');
+    }
+    function closeChangelog() { document.getElementById('changelog-modal').classList.add('hidden'); }
+    function initVersionTag() {
+      const t = document.getElementById('version-tag'); if (!t) return;
+      t.firstChild.nodeValue = APP_VERSION;
+      let seen = ''; try { seen = localStorage.getItem('clockit_seen_version') || ''; } catch (e) {}
+      document.getElementById('version-dot').classList.toggle('hidden', seen === APP_VERSION);
+    }
+    // ===== CHANGELOG END =====
 
     function openSettings() {
       document.getElementById('set-auto').checked = !!userSettings.autoArchive;
@@ -1185,6 +1226,7 @@
       });
 
       populateSubjectDropdowns();
+      restoreTimerState();
     }
 
     function persistCurrentUserData() {
@@ -1692,18 +1734,19 @@
         revealAuth();
       });
       initAuthSelects();
+      initVersionTag();
       setTimeout(revealAuth, 6000);
       setInterval(checkAutoArchive, 30000);
       document.addEventListener('visibilitychange', () => { if (document.hidden) pushToCloud(); });
 
-      updateTimerDisplay();
+      renderTimerUi();
 
       // Sofortige Synchronisation der echten verstrichenen Zeit beim Zurückwechseln in den Tab
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && timerRunning) {
-          syncTimerWithClock();
-        }
-      });
+      const resyncTimer = () => { if (timerRunning) syncTimerWithClock(); };
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) resyncTimer(); });
+      window.addEventListener('pageshow', resyncTimer);
+      window.addEventListener('focus', resyncTimer);
+      window.addEventListener('online', resyncTimer);
 
       setInterval(() => {
         if (currentUser) {
@@ -1830,46 +1873,87 @@
       }
     };
 
-    function setTimerMode(mode) {
-      if (timerRunning) pauseTimer();
-      isBreakMode = false;
-      timerMode = mode;
-
-      const btnCountdown = document.getElementById('mode-btn-countdown');
-      const btnStopwatch = document.getElementById('mode-btn-stopwatch');
-      const presetsRow = document.getElementById('timer-presets-row');
-      const stopwatchInfoRow = document.getElementById('stopwatch-info-row');
-
-      if (mode === 'stopwatch') {
-        btnStopwatch.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-white shadow-sm transition';
-        btnCountdown.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
-        presetsRow.classList.add('hidden');
-        stopwatchInfoRow.classList.remove('hidden');
-      } else {
-        btnCountdown.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-white shadow-sm transition';
-        btnStopwatch.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
-        presetsRow.classList.remove('hidden');
-        stopwatchInfoRow.classList.add('hidden');
+    // ===== TIMER START =====
+    // Der Timer rechnet mit echten Zeitstempeln (Date.now) und speichert seinen Zustand pro Account lokal.
+    // So zählt er auch weiter, wenn der Tab im Hintergrund ist, das Handy gesperrt wird oder die App geschlossen war.
+    const TIMER_STORE = 'clockit_timer_v2';
+    let timerOwner = '';
+    const timerElapsedSeconds = () => timerMode === 'stopwatch' ? stopwatchElapsedSeconds : Math.max(0, timerPlannedSeconds - timerRemainingSeconds);
+    const timerHasProgress = () => !isBreakMode && timerElapsedSeconds() > 0;
+    const timerIsDone = () => !isBreakMode && timerMode === 'countdown' && timerPlannedSeconds > 0 && timerRemainingSeconds <= 0;
+    function confirmDiscardTimer() {
+      if (!timerHasProgress() || timerElapsedSeconds() < 60) return true;
+      return confirm('Die bisherige Zeit (' + Math.max(1, Math.round(timerElapsedSeconds() / 60)) + ' Min) ist noch nicht mit „Clock it!“ gespeichert. Wirklich verwerfen?');
+    }
+    function stopTimerLoop() { timerRunning = false; timerLastTick = null; clearInterval(timerInterval); timerInterval = null; }
+    function saveTimerState() {
+      if (!currentUser) return;
+      try {
+        const all = JSON.parse(localStorage.getItem(TIMER_STORE) || '{}');
+        all[currentUser.key] = {
+          mode: timerMode, brk: isBreakMode, planned: timerPlannedSeconds, remaining: timerRemainingSeconds, elapsed: stopwatchElapsedSeconds,
+          running: timerRunning, tick: timerLastTick, type: selectedTimerType, subject: (document.getElementById('timer-subject') || {}).value || '',
+          linked: linkedPlannerId, at: Date.now()
+        };
+        localStorage.setItem(TIMER_STORE, JSON.stringify(all));
+      } catch (e) {}
+    }
+    function restoreTimerState() {
+      if (!currentUser) return;
+      if (timerOwner === currentUser.key && timerRunning) return;   // läuft schon (z. B. nach erneutem Laden der Cloud-Daten)
+      timerOwner = currentUser.key; stopTimerLoop();
+      timerMode = 'countdown'; isBreakMode = false; timerPlannedSeconds = 45 * 60; timerRemainingSeconds = 45 * 60; stopwatchElapsedSeconds = 0; linkedPlannerId = null;
+      let st = null;
+      try { st = JSON.parse(localStorage.getItem(TIMER_STORE) || '{}')[currentUser.key]; } catch (e) {}
+      let resume = false;
+      if (st && typeof st === 'object') {
+        const num = (v, lo, hi, d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+        timerMode = st.mode === 'stopwatch' ? 'stopwatch' : 'countdown';
+        isBreakMode = !!st.brk && timerMode === 'countdown';
+        timerPlannedSeconds = num(st.planned, 60, 21600, 2700);
+        timerRemainingSeconds = num(st.remaining, 0, timerPlannedSeconds, timerPlannedSeconds);
+        stopwatchElapsedSeconds = num(st.elapsed, 0, 7 * 86400, 0);
+        if (TYPE_THEME[st.type] && st.type !== 'Pause') selectedTimerType = st.type;
+        const sel = document.getElementById('timer-subject');
+        if (sel && st.subject && [...sel.options].some(o => o.value === st.subject)) sel.value = st.subject;
+        if (st.linked && plannerItems.some(i => i.id === st.linked)) {
+          linkedPlannerId = st.linked; const item = plannerItems.find(i => i.id === st.linked);
+          document.getElementById('linked-plan-banner').classList.remove('hidden');
+          document.getElementById('linked-plan-text').textContent = `▶ ${item.day}, ${item.time} · ${getSubjectCode(item.subject)} (${item.duration}m)`;
+        }
+        if (st.running && Number.isFinite(st.tick) && st.tick <= Date.now() + 60000) { timerRunning = true; timerLastTick = st.tick; resume = true; }
       }
+      if (!linkedPlannerId) document.getElementById('linked-plan-banner').classList.add('hidden');
+      if (resume) { timerInterval = setInterval(syncTimerWithClock, 500); syncTimerWithClock(true); }
+      renderTimerUi();
+      if (resume && timerRunning) persistCurrentUserData();
+    }
 
-      applyTimerVisualTheme(selectedTimerType);
-      resetTimer();
+    function setTimerMode(mode) {
+      if (mode === timerMode && !isBreakMode) return;
+      if (!confirmDiscardTimer()) return;
+      stopTimerLoop();
+      if (isBreakMode) timerPlannedSeconds = 45 * 60;
+      isBreakMode = false; timerMode = mode; stopwatchElapsedSeconds = 0; timerRemainingSeconds = timerPlannedSeconds;
+      renderTimerUi(); saveTimerState(); persistCurrentUserData();
+    }
+
+    function paintTypeButtons(type) {
+      const theme = TYPE_THEME[type] || TYPE_THEME['Bibliothek'];
+      document.querySelectorAll('.timer-type-btn').forEach(btn => {
+        btn.className = btn.dataset.type === type && !isBreakMode
+          ? `timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border transition ${theme.btnActive}`
+          : 'timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 transition';
+      });
     }
 
     function setTimerType(type) {
-      isBreakMode = false;
+      if (isBreakMode) {   // Pause verlassen: zurück zur normalen Einheit
+        if (!confirmDiscardTimer()) return;
+        stopTimerLoop(); isBreakMode = false; timerPlannedSeconds = 45 * 60; timerRemainingSeconds = timerPlannedSeconds;
+      }
       selectedTimerType = type;
-      const theme = TYPE_THEME[type];
-
-      document.querySelectorAll('.timer-type-btn').forEach(btn => {
-        if (btn.dataset.type === type) {
-          btn.className = `timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border transition ${theme.btnActive}`;
-        } else {
-          btn.className = 'timer-type-btn py-1.5 px-2 rounded-xl text-[11px] font-medium border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 transition';
-        }
-      });
-
-      applyTimerVisualTheme(type);
+      renderTimerUi(); saveTimerState();
     }
 
     function applyTimerVisualTheme(modeKey) {
@@ -1882,24 +1966,17 @@
     }
 
     function setBreakMode() {
-      if (timerRunning) pauseTimer();
-      if (timerMode === 'stopwatch') setTimerMode('countdown');
-      isBreakMode = true;
-      timerPlannedSeconds = 10 * 60;
-      timerRemainingSeconds = timerPlannedSeconds;
-      applyTimerVisualTheme('Pause');
-      document.getElementById('timer-planned-info').textContent = '10 Min Pause';
-      updateTimerDisplay();
+      if (!confirmDiscardTimer()) return;
+      stopTimerLoop(); timerMode = 'countdown'; isBreakMode = true;
+      timerPlannedSeconds = 10 * 60; timerRemainingSeconds = timerPlannedSeconds; stopwatchElapsedSeconds = 0;
+      renderTimerUi(); saveTimerState(); persistCurrentUserData();
     }
 
     function setTimerMinutes(mins) {
-      if (timerRunning) pauseTimer();
-      if (isBreakMode) setTimerType(selectedTimerType);
-      timerPlannedSeconds = mins * 60;
-      timerRemainingSeconds = timerPlannedSeconds;
-      document.getElementById('timer-planned-info').textContent = `${mins} Min`;
-      document.getElementById('timer-finish-early-btn').classList.add('hidden');
-      updateTimerDisplay();
+      if (!confirmDiscardTimer()) return;
+      stopTimerLoop(); isBreakMode = false; timerMode = 'countdown'; stopwatchElapsedSeconds = 0;
+      timerPlannedSeconds = mins * 60; timerRemainingSeconds = timerPlannedSeconds;
+      renderTimerUi(); saveTimerState(); persistCurrentUserData();
     }
 
     function setCustomTimerMinutes() {
@@ -1923,35 +2000,66 @@
     function updateTimerDisplay() {
       const ringEl = document.getElementById('timer-ring');
       ringEl.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
-
-      let formatted = '00:00';
-      if (timerMode === 'stopwatch' && !isBreakMode) {
-        formatted = formatClockSeconds(stopwatchElapsedSeconds);
-        document.getElementById('timer-display').textContent = formatted;
-        document.getElementById('timer-planned-info').textContent = 'Stoppuhr läuft hoch';
-
-        // Ring füllt sich jede Stunde einmal komplett
-        const fraction = (stopwatchElapsedSeconds % 3600) / 3600;
-        const offset = RING_CIRCUMFERENCE * (1 - fraction);
-        ringEl.style.strokeDashoffset = `${offset}`;
-      } else {
-        formatted = formatClockSeconds(timerRemainingSeconds);
-        document.getElementById('timer-display').textContent = formatted;
-        if (!isBreakMode) {
-          document.getElementById('timer-planned-info').textContent = `${Math.round(timerPlannedSeconds / 60)} Min`;
-        }
-
-        const fraction = timerPlannedSeconds > 0 ? (timerRemainingSeconds / timerPlannedSeconds) : 0;
-        const offset = RING_CIRCUMFERENCE * (1 - fraction);
-        ringEl.style.strokeDashoffset = `${offset}`;
+      const sw = timerMode === 'stopwatch' && !isBreakMode;
+      const formatted = formatClockSeconds(sw ? stopwatchElapsedSeconds : timerRemainingSeconds);
+      document.getElementById('timer-display').textContent = formatted;
+      // Stoppuhr: Ring füllt sich jede Stunde einmal; Countdown: Ring leert sich
+      const fraction = sw ? (stopwatchElapsedSeconds % 3600) / 3600 : (timerPlannedSeconds > 0 ? timerRemainingSeconds / timerPlannedSeconds : 0);
+      ringEl.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - fraction)}`;
+      document.getElementById('timer-planned-info').textContent = isBreakMode ? '10 Min Pause' : sw ? 'Stoppuhr läuft hoch' : timerIsDone() ? 'Zeit abgelaufen' : `${Math.round(timerPlannedSeconds / 60)} Min`;
+      const cb = document.getElementById('timer-clockit-btn');
+      if (cb) {
+        const show = timerHasProgress();
+        cb.classList.toggle('hidden', !show);
+        if (show) document.getElementById('timer-clockit-label').textContent = `Clock it! · ${Math.max(1, Math.round(timerElapsedSeconds() / 60))} Min`;
+        cb.classList.toggle('animate-pulse', timerIsDone());
       }
-
       if (timerRunning) {
         const sub = isBreakMode ? 'Pause' : getSubjectCode(document.getElementById('timer-subject').value);
         document.title = `(${formatted}) ${sub} · Clock it`;
+      } else if (timerIsDone()) {
+        document.title = '✓ Zeit um · Clock it!';
       } else {
         document.title = 'Clock it — Study & Compete';
       }
+    }
+
+    // Alles, was vom Zustand abhängt (Schalter, Farben, Knöpfe, Anzeige)
+    function renderTimerUi() {
+      const sw = timerMode === 'stopwatch' && !isBreakMode;
+      const on = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-white shadow-sm transition', off = 'px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+      document.getElementById('mode-btn-stopwatch').className = sw ? on : off;
+      document.getElementById('mode-btn-countdown').className = sw ? off : on;
+      document.getElementById('timer-presets-row').classList.toggle('hidden', sw);
+      document.getElementById('stopwatch-info-row').classList.toggle('hidden', !sw);
+      paintTypeButtons(selectedTimerType);
+      applyTimerVisualTheme(isBreakMode ? 'Pause' : selectedTimerType);
+
+      const startBtn = document.getElementById('timer-start-btn'), badge = document.getElementById('timer-status-badge');
+      const done = timerIsDone(), BASE = 'col-span-2 py-2.5 px-4 rounded-xl font-semibold text-sm transition shadow-lg ';
+      startBtn.disabled = done;
+      if (timerRunning) {
+        startBtn.textContent = '⏸ Pause';
+        startBtn.className = BASE + 'bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-amber-500/20';
+        badge.textContent = isBreakMode ? 'Pause' : 'Clocked in';
+        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 animate-pulse';
+      } else if (done) {
+        startBtn.textContent = '✓ Zeit um';
+        startBtn.className = BASE + 'bg-zinc-800 text-zinc-500 cursor-not-allowed shadow-transparent';
+        badge.textContent = 'Fertig – Clock it!';
+        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+      } else if (timerHasProgress() || (isBreakMode && timerRemainingSeconds < timerPlannedSeconds)) {
+        startBtn.textContent = '▶ Weiter';
+        startBtn.className = BASE + 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-emerald-500/20';
+        badge.textContent = 'Pausiert';
+        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30';
+      } else {
+        startBtn.textContent = '▶ Clock in';
+        startBtn.className = BASE + 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-emerald-500/20';
+        badge.textContent = 'Bereit';
+        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800';
+      }
+      updateTimerDisplay();
     }
 
     function toggleTimer() {
@@ -1959,142 +2067,86 @@
       else startTimer();
     }
 
-    // Berechnet die echte Zeitdifferenz über Date.now() – stoppt nie in Hintergrund-Tabs!
-    function syncTimerWithClock() {
+    // Berechnet die echte Zeitdifferenz über Date.now() – zählt auch weiter, wenn der Tab im Hintergrund war
+    function syncTimerWithClock(silent) {
       if (!timerRunning || !timerLastTick) return;
-      const now = Date.now();
-      const deltaSecs = Math.floor((now - timerLastTick) / 1000);
+      const deltaSecs = Math.floor((Date.now() - timerLastTick) / 1000);
       if (deltaSecs <= 0) return;
-
       timerLastTick += deltaSecs * 1000;
-
       if (timerMode === 'stopwatch' && !isBreakMode) {
         stopwatchElapsedSeconds += deltaSecs;
         updateTimerDisplay();
       } else {
         timerRemainingSeconds = Math.max(0, timerRemainingSeconds - deltaSecs);
         updateTimerDisplay();
-        if (timerRemainingSeconds <= 0) {
-          completeTimerSession();
-        }
+        if (timerRemainingSeconds <= 0) completeTimerSession(silent === true);
       }
     }
 
     function startTimer() {
+      if (timerIsDone() || timerRunning) return;
       timerRunning = true;
       timerLastTick = Date.now();
-
-      const startBtn = document.getElementById('timer-start-btn');
-      startBtn.textContent = '⏸ Pause';
-      startBtn.className = 'col-span-2 py-2.5 px-4 rounded-xl font-semibold text-sm bg-amber-500 hover:bg-amber-400 text-zinc-950 transition shadow-lg shadow-amber-500/20';
-
-      const badge = document.getElementById('timer-status-badge');
-      badge.textContent = isBreakMode ? 'Pause' : 'Clocked in';
-      badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 animate-pulse';
-
-      if (!isBreakMode) {
-        document.getElementById('timer-finish-early-btn').classList.remove('hidden');
-      }
-
-      persistCurrentUserData();
-
       clearInterval(timerInterval);
       timerInterval = setInterval(syncTimerWithClock, 500);
+      renderTimerUi(); saveTimerState(); persistCurrentUserData();
     }
 
     function pauseTimer() {
       syncTimerWithClock();
-      timerRunning = false;
-      timerLastTick = null;
-      clearInterval(timerInterval);
-
-      const startBtn = document.getElementById('timer-start-btn');
-      startBtn.textContent = '▶ Weiter';
-      startBtn.className = 'col-span-2 py-2.5 px-4 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition shadow-lg shadow-emerald-500/20';
-
-      const badge = document.getElementById('timer-status-badge');
-      badge.textContent = 'Pausiert';
-      badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30';
-      updateTimerDisplay();
-      persistCurrentUserData();
+      stopTimerLoop();
+      renderTimerUi(); saveTimerState(); persistCurrentUserData();
     }
 
     function resetTimer() {
-      timerRunning = false;
-      timerLastTick = null;
-      clearInterval(timerInterval);
-
-      if (timerMode === 'stopwatch' && !isBreakMode) {
-        stopwatchElapsedSeconds = 0;
-      } else {
-        timerRemainingSeconds = timerPlannedSeconds;
-      }
-
-      const startBtn = document.getElementById('timer-start-btn');
-      startBtn.textContent = '▶ Clock in';
-      startBtn.className = 'col-span-2 py-2.5 px-4 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition shadow-lg shadow-emerald-500/20';
-
-      const badge = document.getElementById('timer-status-badge');
-      badge.textContent = 'Bereit';
-      badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800';
-      document.getElementById('timer-finish-early-btn').classList.add('hidden');
-      updateTimerDisplay();
-      persistCurrentUserData();
+      stopTimerLoop();
+      if (timerMode === 'stopwatch' && !isBreakMode) stopwatchElapsedSeconds = 0;
+      else timerRemainingSeconds = timerPlannedSeconds;
+      renderTimerUi(); saveTimerState(); persistCurrentUserData();
     }
+    function resetTimerClick() { if (confirmDiscardTimer()) resetTimer(); }
 
-    function finishTimerEarly() {
+    // „Clock it!“ – erst jetzt wird die Zeit gespeichert
+    function clockIt() {
       syncTimerWithClock();
-      if (isBreakMode) {
-        resetTimer();
-        return;
-      }
-      const elapsedSeconds = (timerMode === 'stopwatch')
-        ? stopwatchElapsedSeconds
-        : (timerPlannedSeconds - timerRemainingSeconds);
-
-      const elapsedMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
+      if (isBreakMode) { resetTimer(); return; }
+      const secs = timerElapsedSeconds();
+      if (secs < 1) return;
+      const mins = Math.max(1, Math.round(secs / 60));
+      if (mins > 720 && !confirm('Das sind ' + (mins / 60).toFixed(1).replace('.', ',') + ' Stunden. Wirklich so speichern?')) return;
       const subject = document.getElementById('timer-subject').value;
-      
-      saveSession(subject, selectedTimerType, elapsedMinutes);
+      stopTimerLoop();
+      saveSession(subject, selectedTimerType, mins);
       markLinkedPlanItemDone();
       launchFireworks();
       playVictoryChord();
       resetTimer();
-      showCelebrationModal(`${elapsedMinutes} Min · ${subject} (${typeLabel(selectedTimerType)})`);
+      showCelebrationModal(`${mins} Min · ${subject} (${typeLabel(selectedTimerType)})`);
     }
 
-    function completeTimerSession() {
-      timerRunning = false;
-      timerLastTick = null;
-      clearInterval(timerInterval);
-      playVictoryChord();
-      launchFireworks();
-
+    // Countdown ist abgelaufen: Uhr bleibt auf 00:00 stehen, gespeichert wird erst mit „Clock it!“
+    function completeTimerSession(silent) {
+      stopTimerLoop();
       if (isBreakMode) {
-        isBreakMode = false;
-        setTimerType(selectedTimerType);
-        setTimerMinutes(45);
-        showCelebrationModal('Pause beendet – bereit für die nächste Session?');
+        isBreakMode = false; timerPlannedSeconds = 45 * 60; timerRemainingSeconds = timerPlannedSeconds;
+        renderTimerUi(); saveTimerState();
+        if (!silent) { playVictoryChord(); launchFireworks(); showCelebrationModal('Pause beendet – bereit für die nächste Session?'); }
         return;
       }
-
-      const plannedMinutes = Math.round(timerPlannedSeconds / 60);
-      const subject = document.getElementById('timer-subject').value;
-      saveSession(subject, selectedTimerType, plannedMinutes);
-      markLinkedPlanItemDone();
-      resetTimer();
-      showCelebrationModal(`${plannedMinutes} Min · ${subject} (${typeLabel(selectedTimerType)})`);
+      if (!silent) { playVictoryChord(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+      renderTimerUi(); saveTimerState(); persistCurrentUserData();
     }
 
     function startTimerFromPlan(planId) {
       const item = plannerItems.find(i => i.id === planId);
       if (!item) return;
 
+      if (!confirmDiscardTimer()) return;
       switchTab('tracker');
-      if (timerMode === 'stopwatch') setTimerMode('countdown');
+      stopTimerLoop(); isBreakMode = false; timerMode = 'countdown'; stopwatchElapsedSeconds = 0;
       document.getElementById('timer-subject').value = item.subject;
-      setTimerType(item.type);
-      setTimerMinutes(item.duration);
+      selectedTimerType = item.type;
+      timerPlannedSeconds = item.duration * 60; timerRemainingSeconds = timerPlannedSeconds;
 
       linkedPlannerId = item.id;
       const code = getSubjectCode(item.subject);
@@ -2108,6 +2160,7 @@
     function unlinkPlanItem() {
       linkedPlannerId = null;
       document.getElementById('linked-plan-banner').classList.add('hidden');
+      saveTimerState();
     }
 
     function markLinkedPlanItemDone() {
@@ -2120,6 +2173,7 @@
         unlinkPlanItem();
       }
     }
+    // ===== TIMER END =====
 
     function showCelebrationModal(text) {
       document.getElementById('celebration-text').textContent = text;
@@ -2393,7 +2447,7 @@
     function renderMapMarkers() {
       if (!window.UniMap) return;
       const vis = new Set(filteredUnis().map(u => u.id));
-      UniMap.setUnis((window.UNIVERSITIES || []).filter(u => u.lat || u.lon).map(u => ({ id: u.id, short: u.short, name: u.name, lon: u.lon, lat: u.lat, color: u.color, qs: u.qs, country: u.country, dim: !vis.has(u.id), focus: u.id === uniFocus })));
+      UniMap.setUnis((window.UNIVERSITIES || []).filter(u => u.lat || u.lon).map(u => ({ id: u.id, short: u.short, name: u.name, lon: u.lon, lat: u.lat, color: u.color, logo: u.logo, qs: u.qs, country: u.country, dim: !vis.has(u.id), focus: u.id === uniFocus })));
       UniMap.setSelection({ country: uniCountry, region: uniRegion });
     }
     function camToSelection() {
@@ -3622,6 +3676,15 @@
     <button onclick="doLogout('switch')" class="w-full py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold">⇄ Account wechseln</button>
     <button onclick="doLogout('out')" class="w-full py-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 text-sm font-semibold">🚪 Ausloggen</button>
     <button onclick="closeLogoutMenu()" class="w-full py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm">Abbrechen</button>
+  </div>
+</div>
+<div id="changelog-modal" class="hidden fixed inset-0 z-[65] bg-black/70 flex items-center justify-center p-4" onclick="if(event.target===this)closeChangelog()">
+  <div class="bg-card border border-border rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col">
+    <div class="flex items-center justify-between px-5 pt-5 pb-3">
+      <div><h3 class="font-bold text-white">Was ist neu?</h3><p id="changelog-sub" class="text-[11px] text-zinc-500 font-mono mt-0.5"></p></div>
+      <button onclick="closeChangelog()" class="text-zinc-400 hover:text-white" aria-label="Schließen">✕</button>
+    </div>
+    <div id="changelog-body" class="px-5 pb-5 overflow-y-auto space-y-4"></div>
   </div>
 </div>
 <div id="settings-modal" class="hidden fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4">

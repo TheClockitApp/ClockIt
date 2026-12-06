@@ -1,8 +1,10 @@
 /* Karten-Modul für die Hochschul-Karte (Canvas, ohne externe Bibliothek).
    - Eine Kamera (Mitte lon/lat + Maßstab s in Pixel pro Breitengrad) für alles.
    - Weit herangezoomt: flache Karte. Herausgezoomt: sie rundet sich stufenlos zum Globus (Orthographie).
-   - Punkte statt Marker, Beschriftungen ohne Überlappung (weiter hineinzoomen = mehr Namen), Bundesländer ab ~1,7-fachem Zoom.
-   Daten: window.EUROPE_MAP (europe-map.js), window.GEO (geo-data.js), window.COUNTRIES (app-data.js).
+   - Hochschulen: Punkte, die beim Hineinzoomen zu Logo-Plaketten wachsen (so groß, wie der Platz zum Nachbarn erlaubt);
+     Beschriftungen ohne Überlappung, Länder- und Bundeslandnamen, Bundesländer ab ~1,7-fachem Zoom.
+   Daten: window.WORLD_MAP (map-data.js, erzeugt von tools/build-map.py), window.GEO (geo-data.js: Hintergrund-Kontinente, Meere, Bundesländer),
+          window.COUNTRIES (app-data.js).
    API: UniMap.init(canvas, hooks) / setUnis(list) / setSelection({country,region}) / fitEurope / fitCountry / fitState / fitUnis / zoomBy / toGlobe / resize */
 window.UniMap = (function () {
   const D2R = Math.PI / 180, R2D = 180 / Math.PI;
@@ -16,7 +18,8 @@ window.UniMap = (function () {
   let px = 0, py = 0;
   let unis = [], clickable = new Set(), sel = { country: '', region: '' };
   let hov = { t: '', k: '' }, mouse = null, labelsBusy = false;
-  const shapes = [], stateInfo = {}; let deRing = null, deBox = null, stateList = [];
+  const shapes = [], stateInfo = {}, arcSm = {}, strokes = [], lakes = [], mainShape = {}; let deRing = null, deBox = null, deArea = 0, stateList = [];
+  const imgs = {};
   const metric = {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -26,6 +29,27 @@ window.UniMap = (function () {
 
   // ---------- Daten vorbereiten ----------
   function boxOf(r) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; r.forEach(p => { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1]; }); return [a, b, c, d]; }
+  function ringArea(r) { let a = 0, la = 0; for (let i = 0; i < r.length - 1; i++) { a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; la += r[i][1]; } return Math.abs(a) / 2 * Math.cos(la / Math.max(1, r.length - 1) * D2R); }
+  function chaikin(p, n) {   // Ecken abrunden; offene Linien behalten ihre Endpunkte (Knoten bleiben fest), geschlossene Ringe werden zyklisch geglättet
+    const closed = p.length > 3 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1];
+    for (let it = 0; it < n; it++) {
+      const o = [], L = closed ? p.length - 1 : p.length;
+      if (closed) {
+        for (let i = 0; i < L; i++) { const a = p[i], b = p[(i + 1) % L]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); }
+        o.push([o[0][0], o[0][1]]);
+      } else {
+        o.push(p[0]);
+        for (let i = 0; i < L - 1; i++) {
+          const a = p[i], b = p[i + 1];
+          if (i > 0) o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+          if (i < L - 2) o.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+        }
+        o.push(p[L - 1]);
+      }
+      p = o;
+    }
+    return p;
+  }
   function pip(ring, x, y) {
     let ins = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -36,20 +60,56 @@ window.UniMap = (function () {
   }
   function prepare() {
     if (shapes.length) return;
-    const em = window.EUROPE_MAP || { shapes: [] }, g = window.GEO || { land: [], water: [], states: [] };
-    em.shapes.forEach(s => { shapes.push({ c: s.c, ring: s.ring, box: boxOf(s.ring) }); if (s.c === 'DE') { deRing = s.ring; deBox = boxOf(s.ring); } });
+    const wm = window.WORLD_MAP || { arcs: {}, countries: [], labels: {}, names: {}, lakes: [] }, g = window.GEO || { land: [], water: [], states: [] };
+    // Linienstücke laden und glätten: Küsten/Flüsse (c, r) per Chaikin-Verfeinerung, Grenzen (b) bleiben gerade.
+    // Beide Nachbarn eines Grenzstücks benutzen dieselben Punkte, deshalb gibt es keine Lücken.
+    Object.keys(wm.arcs).forEach(id => {
+      const k = wm.arcs[id][0], f = wm.arcs[id][1], pts = [];
+      for (let i = 0; i < f.length; i += 2) pts.push([f[i], f[i + 1]]);
+      const sm = (k === 'c' || k === 'r') ? chaikin(pts, 2) : pts;
+      arcSm[id] = sm;
+      if (k !== 'e') strokes.push({ k: k === 'c' ? 'c' : 'b', pts: sm, box: boxOf(sm) });
+    });
+    const ringOf = ids => { let pts = []; ids.forEach((id, n) => { const rev = id.charAt(0) === '~', a = arcSm[rev ? id.slice(1) : id], q = rev ? a.slice().reverse() : a; pts = pts.concat(n ? q.slice(1) : q); }); return pts; };
+    wm.countries.forEach(ce => ce[1].forEach(ids => {
+      const ring = ringOf(ids), box = boxOf(ring), sh = { c: ce[0], ring, box, area: ringArea(ring) };
+      shapes.push(sh);
+      if (ce[0] === 'DE' && (!deRing || sh.area > deArea)) { deRing = ring; deBox = box; deArea = sh.area; }
+      if (!mainShape[ce[0]] || sh.area > mainShape[ce[0]].area) mainShape[ce[0]] = sh;
+    }));
+    (wm.lakes || []).forEach(f => { const pts = []; for (let i = 0; i < f.length; i += 2) pts.push([f[i], f[i + 1]]); pts.push(pts[0]); const r = chaikin(pts, 1); lakes.push({ ring: r, box: boxOf(r) }); });
     stateList = (g.states || []).map(s => ({ n: s.n, ring: s.ring, lab: s.lab, box: boxOf(s.ring) }));
-    // Sichtbare Fläche je Bundesland per Raster (Schnitt aus Bundesland-Polygon und Deutschland-Umriss, spätere Länder überdecken frühere)
+    // Sichtbare Fläche je Bundesland per Raster (Schnitt aus Bundesland-Polygon und Deutschland-Umriss, spätere Länder überdecken frühere).
+    // Beschriftungspunkt = tiefster Punkt im Inneren (Distanztransformation), nicht der Schwerpunkt:
+    // Brandenburg umschließt Berlin, sein Schwerpunkt läge sonst mitten in Berlin.
     if (deRing && stateList.length) {
-      const acc = {};
-      for (let lon = deBox[0]; lon <= deBox[2]; lon += 0.08) for (let lat = deBox[1]; lat <= deBox[3]; lat += 0.06) {
+      const DX = 0.08, DY = 0.05, nx = Math.ceil((deBox[2] - deBox[0]) / DX) + 1, ny = Math.ceil((deBox[3] - deBox[1]) / DY) + 1;
+      const own = new Int16Array(nx * ny).fill(-1);
+      for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
+        const lon = deBox[0] + ix * DX, lat = deBox[1] + iy * DY;
         if (!pip(deRing, lon, lat)) continue;
         for (let i = stateList.length - 1; i >= 0; i--) {
           const st = stateList[i]; if (lon < st.box[0] || lon > st.box[2] || lat < st.box[1] || lat > st.box[3]) continue;
-          if (pip(st.ring, lon, lat)) { const a = acc[st.n] || (acc[st.n] = { n: 0, x: 0, y: 0, b: [1e9, 1e9, -1e9, -1e9] }); a.n++; a.x += lon; a.y += lat; a.b[0] = Math.min(a.b[0], lon); a.b[1] = Math.min(a.b[1], lat); a.b[2] = Math.max(a.b[2], lon); a.b[3] = Math.max(a.b[3], lat); break; }
+          if (pip(st.ring, lon, lat)) { own[iy * nx + ix] = i; break; }
         }
       }
-      Object.keys(acc).forEach(n => { const a = acc[n]; stateInfo[n] = { box: [a.b[0] - 0.05, a.b[1] - 0.05, a.b[2] + 0.05, a.b[3] + 0.05], c: [a.x / a.n, a.y / a.n] }; });
+      const INF = 1e6, dist = new Float32Array(nx * ny), at = (x, y) => (x < 0 || y < 0 || x >= nx || y >= ny) ? -2 : own[y * nx + x];
+      for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+        const o = own[y * nx + x]; if (o < 0) { dist[y * nx + x] = 0; continue; }
+        dist[y * nx + x] = (at(x - 1, y) !== o || at(x + 1, y) !== o || at(x, y - 1) !== o || at(x, y + 1) !== o) ? 1 : INF;
+      }
+      const relax = (x, y, dx, dy, w) => { const o = own[y * nx + x]; if (o < 0) return; const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= nx || Y >= ny || own[Y * nx + X] !== o) return; const v = dist[Y * nx + X] + w; if (v < dist[y * nx + x]) dist[y * nx + x] = v; };
+      for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { relax(x, y, -1, 0, 1); relax(x, y, 0, -1, 1); relax(x, y, -1, -1, 1.41); relax(x, y, 1, -1, 1.41); }
+      for (let y = ny - 1; y >= 0; y--) for (let x = nx - 1; x >= 0; x--) { relax(x, y, 1, 0, 1); relax(x, y, 0, 1, 1); relax(x, y, 1, 1, 1.41); relax(x, y, -1, 1, 1.41); }
+      const acc = {};
+      for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
+        const o = own[iy * nx + ix]; if (o < 0) continue;
+        const n = stateList[o].n, lon = deBox[0] + ix * DX, lat = deBox[1] + iy * DY, d = dist[iy * nx + ix];
+        const a = acc[n] || (acc[n] = { b: [1e9, 1e9, -1e9, -1e9], best: -1, c: null });
+        a.b[0] = Math.min(a.b[0], lon); a.b[1] = Math.min(a.b[1], lat); a.b[2] = Math.max(a.b[2], lon); a.b[3] = Math.max(a.b[3], lat);
+        if (d > a.best) { a.best = d; a.c = [lon, lat]; }
+      }
+      Object.keys(acc).forEach(n => { const a = acc[n]; stateInfo[n] = { box: [a.b[0] - 0.05, a.b[1] - 0.05, a.b[2] + 0.05, a.b[3] + 0.05], c: a.c }; });
     }
   }
 
@@ -116,9 +176,34 @@ window.UniMap = (function () {
     ctx.closePath(); return true;
   }
   const trace = ring => pj.b > 0.999 ? traceClipped(ring) : tracePlain(ring);
+  function tracePath(pts) {   // offene Linie (ohne Schließen)
+    const n = pts.length;
+    if (pj.b < 1e-3) {
+      let dl = wrapLon(pts[0][0] - cam.lon), prev = pts[0][0];
+      for (let i = 0; i < n; i++) {
+        if (i) dl += ((pts[i][0] - prev + 540) % 360) - 180;
+        prev = pts[i][0];
+        const x = dl * pj.cl * cam.s, y = -(pts[i][1] - cam.lat) * cam.s;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+    } else { for (let i = 0; i < n; i++) { P(pts[i][0], pts[i][1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } }
+  }
+  function boxVis(bx) {   // flache Karte: nur sichtbare Formen zeichnen (Kugelansicht: alles)
+    if (pj.b >= 1e-3) return true;
+    const hw = W / 2 / (cam.s * Math.max(0.05, pj.cl)) + 0.3, hh = H / 2 / cam.s + 0.3;
+    if (Math.abs(wrapLon((bx[0] + bx[2]) / 2 - cam.lon)) - (bx[2] - bx[0]) / 2 > hw) return false;
+    return bx[3] >= cam.lat - hh && bx[1] <= cam.lat + hh;
+  }
 
   // ---------- Zeichnen ----------
   function mix(a, b, t) { const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = h(a), B = h(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; }
+  function getImg(url) {   // Logos laden (einmal pro Adresse), danach neu zeichnen
+    let e = imgs[url];
+    if (e) return e.ok ? e.img : null;
+    e = imgs[url] = { img: new Image(), ok: false };
+    e.img.decoding = 'async'; e.img.onload = () => { e.ok = true; need(); }; e.img.onerror = () => { e.bad = true; };
+    e.img.src = url; return null;
+  }
   function textW(t, font) { const k = font + t; return metric[k] || (metric[k] = ctx.measureText(t).width); }
 
   function draw(now) {
@@ -143,22 +228,35 @@ window.UniMap = (function () {
         ctx.stroke();
       }
     }
-    // Land (Basis)
+    // Land (Basis: grobe Kontinente) und Meere, die nur aus dem Hintergrund ausgeschnitten werden
     ctx.fillStyle = COL.land; ctx.beginPath(); g.land.forEach(r => trace(r)); ctx.fill();
-    // Europa-Länder
-    const sa = smooth((cam.s - 35) / 45) * (1 - b * 4 > 0 ? 1 : 0);
-    ctx.lineWidth = 1; ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(110,115,135,' + (1 - Math.min(1, b * 1.6)) + ')';
-    ctx.fillStyle = COL.land; ctx.beginPath(); shapes.forEach(s => { if (!clickable.has(s.c)) trace(s.ring); }); ctx.fill(); if (b < 0.6) ctx.stroke();
+    ctx.fillStyle = COL.bg; ctx.beginPath(); (g.water || []).forEach(r => trace(r)); ctx.fill();
+    // Länder (Detailkarte Europa + Nordamerika)
+    const sa = smooth((cam.s - 35) / 45) * (1 - b * 4 > 0 ? 1 : 0), seam = b >= 0.6;
+    ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.fillStyle = COL.land; ctx.beginPath(); shapes.forEach(s => { if (!clickable.has(s.c) && boxVis(s.box)) trace(s.ring); }); ctx.fill();
+    if (seam) { ctx.strokeStyle = COL.land; ctx.stroke(); }   // Globus: haarfeine Nähte zwischen Nachbarländern schließen
     shapes.forEach(s => {
-      if (!clickable.has(s.c)) return;
+      if (!clickable.has(s.c) || !boxVis(s.box)) return;
       ctx.beginPath(); trace(s.ring);
       ctx.fillStyle = (hov.t === 'country' && hov.k === s.c) ? COL.hover : (sel.country === s.c && !sel.region ? COL.sel : COL.on); ctx.fill();
-      if (b < 0.6) ctx.stroke();
-      if (s.c === 'DE' && sa > 0.01 && b < 0.2) drawStates(sa);
+      if (seam) { ctx.strokeStyle = ctx.fillStyle; ctx.stroke(); }
+      if (s.c === 'DE' && sa > 0.01 && b < 0.2 && s.ring === deRing) drawStates(sa);
     });
-    // Wasser
-    ctx.fillStyle = COL.bg; ctx.beginPath(); (g.water || []).forEach(r => trace(r)); ctx.fill();
+    // Küsten und Grenzen: jedes Linienstück genau einmal
+    const al = 1 - Math.min(1, b * 1.6);
+    if (b < 0.6) {
+      [['b', 'rgba(150,156,178,' + (0.9 * al) + ')', 1.1], ['c', 'rgba(110,116,138,' + al + ')', 1]].forEach(([k, col, lw]) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+        strokes.forEach(st => { if (st.k !== k || !boxVis(st.box)) return; tracePath(st.pts); });
+        ctx.stroke();
+      });
+    }
+    // Seen / Buchten (über Grenzlinien, damit Grenzen nicht durchs Wasser laufen)
+    if (lakes.length) {
+      ctx.fillStyle = COL.bg; ctx.beginPath(); lakes.forEach(l => { if (boxVis(l.box)) trace(l.ring); }); ctx.fill();
+      if (b < 0.6) { ctx.strokeStyle = 'rgba(110,116,138,' + al + ')'; ctx.lineWidth = 1; ctx.stroke(); }
+    }
     ctx.restore();
     drawUnis(now);
   }
@@ -188,13 +286,26 @@ window.UniMap = (function () {
     const FONT = '600 11px system-ui,-apple-system,Segoe UI,sans-serif', SFONT = '600 10px system-ui,-apple-system,Segoe UI,sans-serif';
     ctx.font = FONT; ctx.textBaseline = 'middle';
     const r0 = clamp(2 + 1.4 * Math.log2(cam.s / 6), 2.2, 8);
+    const lr = pj.b < 0.3 ? clamp(7 + 9.5 * Math.log2(cam.s / 56), 0, 27) : 0;   // gewünschter Plaketten-Radius: wächst ab ~Landesansicht
     const vis = [];
     unis.forEach(u => {
       const ok = P(u.lon, u.lat); u._x = px + W / 2; u._y = py + H / 2;
-      u._v = ok && u._x > -30 && u._x < W + 30 && u._y > -30 && u._y < H + 30;
-      u._r = r0 * (u.focus ? 1.35 : u.dim ? 0.75 : 1);
+      u._v = ok && u._x > -40 && u._x < W + 40 && u._y > -40 && u._y < H + 40;
+      u._r = r0 * (u.focus ? 1.35 : u.dim ? 0.75 : 1); u._lg = 0;
       if (u._v) vis.push(u);
     });
+    if (lr > 7.2) {   // Logo statt Punkt – so groß, wie der Abstand zum nächsten Nachbarn es erlaubt
+      const NB = 70, ng = {};
+      vis.forEach(u => { const k = Math.floor(u._x / NB) + '_' + Math.floor(u._y / NB); (ng[k] = ng[k] || []).push(u); });
+      vis.forEach(u => {
+        if (!u.logo || /default\.svg$/.test(u.logo)) return;
+        let nb = 1e9; const gx = Math.floor(u._x / NB), gy = Math.floor(u._y / NB);
+        for (let ax = gx - 1; ax <= gx + 1; ax++) for (let ay = gy - 1; ay <= gy + 1; ay++) { const l = ng[ax + '_' + ay]; if (l) for (const o of l) if (o !== u) { const d = Math.hypot(o._x - u._x, o._y - u._y); if (d < nb) nb = d; } }
+        let r = Math.min(lr * (u.focus ? 1.25 : u.dim ? 0.8 : 1), u.focus ? 1e9 : nb * 0.47);
+        if (r >= 6.5) { u._r = r; u._lg = clamp((r - 6.5) / 3, 0, 1); }
+        if (u._lg > 0) getImg(u.logo);
+      });
+    }
     // Platzierung (Gitter für schnelle Kollisionsprüfung)
     const CELL = 40, grid = {}, put = (rc) => { for (let gx = Math.floor(rc[0] / CELL); gx <= Math.floor((rc[0] + rc[2]) / CELL); gx++) for (let gy = Math.floor(rc[1] / CELL); gy <= Math.floor((rc[1] + rc[3]) / CELL); gy++) (grid[gx + '_' + gy] = grid[gx + '_' + gy] || []).push(rc); };
     const hit = rc => { for (let gx = Math.floor(rc[0] / CELL); gx <= Math.floor((rc[0] + rc[2]) / CELL); gx++) for (let gy = Math.floor(rc[1] / CELL); gy <= Math.floor((rc[1] + rc[3]) / CELL); gy++) { const l = grid[gx + '_' + gy]; if (l) for (const o of l) if (rc[0] < o[0] + o[2] && rc[0] + rc[2] > o[0] && rc[1] < o[1] + o[3] && rc[1] + rc[3] > o[1]) return true; } return false; };
@@ -211,17 +322,21 @@ window.UniMap = (function () {
         if (!hit(rc)) { put(rc); u._place = lp; break; }
       }
     });
-    // Landes- und Bundeslandnamen (niedrigere Priorität)
+    // Landes- und Bundeslandnamen (niedrigere Priorität). Anklickbare Länder zuerst, danach die übrigen große zuerst;
+    // andere Länder erscheinen nur, wenn ihr Name in die Fläche passt.
     const soft = [];
     if (pj.b < 0.7) {
+      ctx.font = SFONT;
       const sa = smooth((cam.s - 35) / 45);
-      const cl = window.COUNTRIES || {};
-      clickable.forEach(c => {
-        const sh = shapes.find(s => s.c === c); if (!sh) return;
+      const cl = window.COUNTRIES || {}, wm = window.WORLD_MAP || { labels: {}, names: {} };
+      const cs = Object.keys(mainShape).sort((a, c) => (clickable.has(c) ? 1 : 0) - (clickable.has(a) ? 1 : 0) || mainShape[c].area - mainShape[a].area);
+      cs.forEach(c => {
+        const sh = mainShape[c], click = clickable.has(c);
         const fade = (c === 'DE' ? 1 - sa : 1) * (1 - smooth((cam.s - 160) / 120)) * (1 - pj.b * 1.4);
-        if (fade <= 0.02) return;
-        const lb = (window.EUROPE_MAP.labels || {})[c] || [(sh.box[0] + sh.box[2]) / 2, (sh.box[1] + sh.box[3]) / 2];
-        soft.push({ t: (cl[c] && cl[c].name || c).toUpperCase(), lon: lb[0], lat: lb[1], a: fade * 0.8, big: true });
+        if (fade <= 0.02 || !boxVis(sh.box)) return;
+        const lb = wm.labels[c] || [(sh.box[0] + sh.box[2]) / 2, (sh.box[1] + sh.box[3]) / 2], t = ((cl[c] && cl[c].name) || wm.names[c] || c).toUpperCase();
+        if (!click && (textW(t, SFONT) * 1.1 > (sh.box[2] - sh.box[0]) * Math.max(0.2, pj.cl) * cam.s * 0.95 || cam.s < 9)) return;
+        soft.push({ t, lon: lb[0], lat: lb[1], a: fade * (click ? 0.8 : 0.42), big: true });
       });
       if (sa > 0.35 && pj.b < 0.2) stateList.forEach(st => { if (!st.lab) return; const inf = stateInfo[st.n]; const c = inf ? inf.c : st.lab; soft.push({ t: st.n.toUpperCase(), lon: c[0], lat: c[1], a: smooth((sa - 0.35) / 0.4) * 0.75, small: true }); });
     }
@@ -229,10 +344,13 @@ window.UniMap = (function () {
     const shown = [];
     soft.forEach(s => {
       if (!P(s.lon, s.lat)) return;
-      const x = px + W / 2, y = py + H / 2, w = textW(s.t, SFONT) * 1.08 + 6;
-      const rc = [x - w / 2, y - 6, w, 12];
-      if (rc[0] < 2 || rc[0] + rc[2] > W - 2 || rc[1] < 2 || rc[1] + rc[3] > H - 2) return;
-      if (hit(rc)) return; put(rc); shown.push({ s, x, y });
+      const x0 = px + W / 2, y0 = py + H / 2, w = textW(s.t, SFONT) * 1.08 + 6;
+      for (const dy of s.small ? [0, -13, 13, -26, 26] : [0, -13, 13]) {   // bei Kollision etwas nach oben/unten ausweichen
+        const y = y0 + dy, rc = [x0 - w / 2, y - 6, w, 12];
+        if (rc[0] < 2 || rc[0] + rc[2] > W - 2 || rc[1] < 2 || rc[1] + rc[3] > H - 2) continue;
+        if (hit(rc)) continue;
+        put(rc); shown.push({ s, x: x0, y }); break;
+      }
     });
     shown.forEach(({ s, x, y }) => { ctx.globalAlpha = s.a; ctx.fillStyle = '#cfe3d9'; ctx.letterSpacing = '1px'; ctx.fillText(s.t, x, y); ctx.letterSpacing = '0px'; });
     ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.font = FONT;
@@ -243,6 +361,15 @@ window.UniMap = (function () {
       if (u.focus) { ctx.beginPath(); ctx.arc(u._x, u._y, u._r + 4, 0, 6.2832); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5; ctx.stroke(); }
       ctx.beginPath(); ctx.arc(u._x, u._y, u._r, 0, 6.2832); ctx.fillStyle = u.color || '#10b981'; ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = u._r > 4 ? 1.8 : 1; ctx.stroke();
+      const im = u._lg > 0 ? getImg(u.logo) : null;
+      if (im) {   // Logo-Plakette: weißer Grund, Logo eingepasst, Rand in der Uni-Farbe
+        const r = u._r, d = (r - 2) * 2, sc = Math.min(d / (im.naturalWidth || d), d / (im.naturalHeight || d)), w = (im.naturalWidth || d) * sc, h = (im.naturalHeight || d) * sc;
+        ctx.globalAlpha = (u.dim && !u.focus ? 0.3 : 1) * u._lg;
+        ctx.beginPath(); ctx.arc(u._x, u._y, r, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(u._x, u._y, r - 1.5, 0, 6.2832); ctx.clip();
+        ctx.drawImage(im, u._x - w / 2, u._y - h / 2, w, h); ctx.restore();
+        ctx.beginPath(); ctx.arc(u._x, u._y, r - 0.6, 0, 6.2832); ctx.strokeStyle = u.color || '#10b981'; ctx.lineWidth = 2.2; ctx.stroke();
+      }
     });
     ctx.globalAlpha = 1;
     // Namen mit Einblend-Animation
@@ -308,7 +435,7 @@ window.UniMap = (function () {
     resize() {
       if (!cv) return;
       const r = cv.getBoundingClientRect(); if (r.width < 10) return;
-      const oldW = ref(); W = Math.round(r.width); H = Math.round(r.height); dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      const oldW = ref(); W = Math.round(r.width); H = Math.round(r.height); dpr = Math.min(3, window.devicePixelRatio || 1);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       if (!fitted) { fitted = true; Object.assign(cam, fitBox(EU, 10)); }
       else if (oldW > 1 && Math.abs(oldW - ref()) > 0.5) { const k = ref() / oldW; cam.s *= k; if (tgt) tgt.s *= k; }
@@ -323,8 +450,8 @@ window.UniMap = (function () {
     fitEurope() { flyTo(fitBox(EU, 10)); },
     fitEuropeNow() { if (W) setCam(fitBox(EU, 10)); else fitted = false; },
     fitCountry(c) {
-      prepare(); const bs = shapes.filter(s => s.c === c).map(s => s.box); if (!bs.length) return false;
-      flyTo(fitBox([Math.min(...bs.map(b => b[0])), Math.min(...bs.map(b => b[1])), Math.max(...bs.map(b => b[2])), Math.max(...bs.map(b => b[3]))], 40, 400));
+      prepare(); const ms = mainShape[c]; if (!ms) return false;   // Hauptfläche (z. B. ohne Alaska/Hawaii bei den USA)
+      flyTo(fitBox(ms.box, 40, 400));
       return true;
     },
     fitState(n) { prepare(); const i = stateInfo[n]; if (!i) return false; flyTo(fitBox(i.box, 40, 600)); return true; },
