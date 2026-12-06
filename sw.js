@@ -1,6 +1,6 @@
-const CACHE='clockit-v15';
+const CACHE='clockit-v16';
 const CDN=['cdn.tailwindcss.com','fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com','cdnjs.cloudflare.com'];
-const CORE=['./', './index.html', './manifest.json', './icon.svg', './accounts.js', './export-excel.js', './firebase-config.js', './app-data.js', './unis-data.js', './map-data.js', './geo-data.js', './states-data.js', './uni-map.js', './logo-default.svg', './logo-tum.png', './logo-lmu.png', './logo-mannheim.png', './logo-kit.png', './logo-darmstadt.png', './logo-eth.png', './logo-uva.png'];
+const CORE=['./', './index.html', './manifest.json', './icon.svg', './accounts.js', './export-excel.js', './firebase-config.js', './app-data.js', './unis-data.js', './map-data.js', './geo-data.js', './states-data.js', './uni-map.js', './logo-default.svg','./logo-heidelberg.png','./logo-uni-frankfurt.png','./logo-mainz.png','./logo-frankfurt-school.png', './logo-tum.png', './logo-lmu.png', './logo-mannheim.png', './logo-kit.png', './logo-darmstadt.png', './logo-eth.png', './logo-uva.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

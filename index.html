@@ -293,9 +293,9 @@
             <span id="header-avatar" class="text-2xl cursor-pointer inline-flex items-center" title="Profilbild ändern" onclick="document.getElementById('avatar-file-header').click()">⚡</span>
             <input id="avatar-file-header" type="file" accept="image/png,image/jpeg" class="hidden" onchange="changeMyAvatar(event)">
             <span id="header-username" class="text-xs font-semibold text-zinc-200">Gast</span>
-            <button onclick="openLogoutMenu()" class="text-[11px] text-zinc-500 hover:text-zinc-200 ml-1" title="Account wechseln / Ausloggen">⇄</button>
+            <button onclick="openLogoutMenu()" class="text-[11px] text-zinc-500 hover:text-zinc-200 ml-1" title="Ausloggen">🚪</button>
             <button onclick="openSettings()" class="text-[12px] text-zinc-500 hover:text-zinc-200" title="Einstellungen">⚙️</button>
-            <button id="version-tag" onclick="openChangelog()" class="relative text-[10px] leading-none font-mono text-zinc-500 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-600 rounded-md px-1.5 py-1 transition" title="Was ist neu?">v.a.10<span id="version-dot" class="hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400"></span></button>
+            <button id="version-tag" onclick="openChangelog()" class="relative text-[10px] leading-none font-mono text-zinc-500 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-600 rounded-md px-1.5 py-1 transition" title="Was ist neu?">v.a.12<span id="version-dot" class="hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400"></span></button>
           </div>
         </div>
       </div>
@@ -382,11 +382,11 @@
               <!-- Top Row: Modus-Schalter (Countdown vs. Stoppuhr) & Pause -->
               <div class="flex items-center justify-between mb-4 gap-2">
                 <div class="flex items-center bg-zinc-900 p-1 rounded-xl border border-zinc-800">
-                  <button type="button" id="mode-btn-countdown" onclick="setTimerMode('countdown')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-white shadow-sm transition">
-                    ⏳ Countdown
-                  </button>
-                  <button type="button" id="mode-btn-stopwatch" onclick="setTimerMode('stopwatch')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
+                  <button type="button" id="mode-btn-stopwatch" onclick="setTimerMode('stopwatch')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-white shadow-sm transition">
                     ⏱️ Stoppuhr
+                  </button>
+                  <button type="button" id="mode-btn-countdown" onclick="setTimerMode('countdown')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
+                    ⏳ Countdown
                   </button>
                 </div>
 
@@ -424,13 +424,13 @@
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
                   <span id="timer-mode-label" class="text-[10px] uppercase tracking-widest text-emerald-400 font-semibold mb-1">Lernen</span>
-                  <div id="timer-display" class="text-4xl sm:text-5xl font-mono font-bold tracking-tight text-white">45:00</div>
+                  <div id="timer-display" class="text-4xl sm:text-5xl font-mono font-bold tracking-tight text-white">00:00</div>
                   <p id="timer-planned-info" class="text-[11px] text-zinc-500 mt-1">45 Min</p>
                 </div>
               </div>
 
               <!-- Zeit-Presets (Nur im Countdown-Modus sichtbar) -->
-              <div id="timer-presets-row" class="flex items-center justify-center gap-1.5 mb-5">
+              <div id="timer-presets-row" class="hidden flex items-center justify-center gap-1.5 mb-5">
                 <button onclick="setTimerMinutes(25)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">25m</button>
                 <button onclick="setTimerMinutes(45)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">45m</button>
                 <button onclick="setTimerMinutes(60)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition">60m</button>
@@ -442,7 +442,7 @@
               </div>
 
               <!-- Stoppuhr-Info (Nur im Stoppuhr-Modus sichtbar) -->
-              <div id="stopwatch-info-row" class="hidden text-center text-xs text-zinc-400 mb-5 py-1">
+              <div id="stopwatch-info-row" class="text-center text-xs text-zinc-400 mb-5 py-1">
                 Läuft im Hintergrund weiter – auch bei gesperrtem Handy oder geschlossener App. Mit <strong class="text-emerald-400">Clock it!</strong> speicherst du die Zeit.
               </div>
 
@@ -459,32 +459,6 @@
                 <span id="timer-clockit-label">Clock it!</span>
               </button>
               <p id="timer-clockit-hint" class="text-center text-[11px] text-zinc-500 mt-1.5">Gespeichert wird erst, wenn du auf <strong class="text-zinc-300">Clock it!</strong> drückst.</p>
-            </div>
-          </div>
-
-          <!-- Einklappbarer Manueller Nachtrag -->
-          <div class="bg-card border border-border rounded-2xl overflow-hidden">
-            <button onclick="toggleDrawer('manual-drawer')" class="w-full px-5 py-3.5 flex items-center justify-between text-xs font-medium text-zinc-300 hover:text-white transition">
-              <span>+ Einheit manuell nachtragen</span>
-              <span id="manual-drawer-icon" class="text-zinc-500">▾</span>
-            </button>
-            <div id="manual-drawer" class="hidden px-5 pb-5 pt-1 border-t border-zinc-800/60">
-              <form onsubmit="addManualSession(event)" class="space-y-3 mt-2">
-                <select id="manual-subject" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-blue-500">
-                </select>
-                <div class="grid grid-cols-2 gap-2.5">
-                  <select id="manual-type" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-blue-500">
-                    <option value="Bibliothek">Lernen</option>
-                    <option value="Vorlesung">Vorlesung</option>
-                    <option value="Zentralübung">Zentralübung</option>
-                    <option value="Tutorübung">Tutorübung</option>
-                  </select>
-                  <input id="manual-minutes" type="number" min="1" max="600" value="90" placeholder="Minuten" required class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-blue-500">
-                </div>
-                <button type="submit" class="w-full py-2 px-4 rounded-xl font-semibold text-xs bg-zinc-100 hover:bg-white text-zinc-950 transition">
-                  Speichern
-                </button>
-              </form>
             </div>
           </div>
 
@@ -518,19 +492,12 @@
           <!-- Kompakte Fußleiste: Log aufklappen & Woche archivieren -->
           <div class="bg-card border border-border rounded-2xl overflow-hidden">
             <div class="px-5 py-3 flex items-center justify-between">
-              <button onclick="toggleDrawer('log-drawer')" class="text-xs font-medium text-zinc-400 hover:text-zinc-200 flex items-center gap-2 transition">
-                <span>Verlauf & Einzelbuchungen</span>
-                <span id="log-count-badge" class="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-mono text-zinc-300">0</span>
-                <span id="log-drawer-icon" class="text-zinc-500">▾</span>
-              </button>
+              <span class="text-xs text-zinc-500">Wochenabschluss</span>
               <button onclick="archiveCurrentWeek()" class="text-xs px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-medium transition">
                 📦 Woche abschließen
               </button>
             </div>
-            <div id="log-drawer" class="hidden px-5 pb-4 pt-2 border-t border-zinc-800/60">
-              <div id="session-log" class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-                <!-- Dynamisch per JS -->
-              </div>
+          </div>
             </div>
           </div>
 
@@ -872,7 +839,7 @@
 
     // Timer & Stoppuhr State (inkl. Background-Tab Zeitstempel)
     const RING_CIRCUMFERENCE = 2 * Math.PI * 96;
-    let timerMode = 'countdown'; // 'countdown' oder 'stopwatch'
+    let timerMode = 'stopwatch'; // 'stopwatch' (Standard) oder 'countdown'
     let timerPlannedSeconds = 45 * 60;
     let timerRemainingSeconds = 45 * 60;
     let stopwatchElapsedSeconds = 0;
@@ -957,8 +924,15 @@
     }
 
     // ===== CHANGELOG START =====
-    const APP_VERSION = 'v.a.11';
+    const APP_VERSION = 'v.a.12';
     const CHANGELOG = [
+      { v: 'v.a.12', date: '07.12.2026', items: [
+        'Die Stoppuhr ist jetzt der Standard, der Countdown ist die zweite Option.',
+        'Entfernt: „Verlauf & Einzelbuchungen“, „Einheit manuell nachtragen“ und „Account wechseln“.',
+        'Neue Hochschulen: Universität Heidelberg, Goethe-Universität Frankfurt, Frankfurt School of Finance & Management und Universität Mainz – jeweils mit Logo.',
+        'Profile anderer Personen zeigen jetzt ihre Kurse und die aktuelle Fächer-Übersicht der Woche.',
+        'Die Karte zeigt nur noch die Hochschulen, die du sehen willst; die Bundesland-Grenzen von Deutschland sind überarbeitet.'
+      ] },
       { v: 'v.a.11', date: '06.12.2026', items: [
         'Über 1.200 Hochschulen sind jetzt dabei – aus deinem Ordner mit den Uni-Logos. Jede hat Logo, Beschreibung, Hintergrundfarbe und – wo bekannt – das QS-Ranking 2027, und alle erscheinen mit ihrem Profil auf der Karte.',
         'Die Universität Heidelberg ist dabei (QS-Platz 86).',
@@ -1288,6 +1262,8 @@
           zuMins: stats.zentral,
           tuMins: stats.tutor,
           activeStatus,
+          // Kurse + aktuelle Fächer-Übersicht (diese Woche) für fremde Profile: [Name, Kürzel, Ziel (h), Vorlesung, Zentralübung, Tutorübung, Lernen] in Minuten
+          subjects: userSubjects.slice(0, 40).map(sub => { const it = stats.bySubject[sub] || {}; return [String(sub).slice(0, 60), String(getSubjectCode(sub) || '').slice(0, 10), parseFloat(subjectGoals[sub]) || 0, it.v || 0, it.z || 0, it.t || 0, it.b || 0]; }),
           updatedAt: Date.now()
         }
       };
@@ -1922,7 +1898,7 @@
       if (!currentUser) return;
       if (timerOwner === currentUser.key && timerRunning) return;   // läuft schon (z. B. nach erneutem Laden der Cloud-Daten)
       timerOwner = currentUser.key; stopTimerLoop();
-      timerMode = 'countdown'; isBreakMode = false; timerPlannedSeconds = 45 * 60; timerRemainingSeconds = 45 * 60; stopwatchElapsedSeconds = 0; linkedPlannerId = null;
+      timerMode = 'stopwatch'; isBreakMode = false; timerPlannedSeconds = 45 * 60; timerRemainingSeconds = 45 * 60; stopwatchElapsedSeconds = 0; linkedPlannerId = null;
       let st = null;
       try { st = JSON.parse(localStorage.getItem(TIMER_STORE) || '{}')[currentUser.key]; } catch (e) {}
       let resume = false;
@@ -2576,6 +2552,22 @@
       st.innerHTML = `<h3 class="text-base font-semibold text-white mb-3">📊 Statistiken</h3><div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">${per.map(([k, l]) =>
         `<div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3"><p class="text-[10px] uppercase tracking-wider text-zinc-400">${l}</p><p class="text-lg font-mono font-bold text-white mt-0.5">${formatMinutes(userPeriodVal(u, k, 'b'))}</p><p class="text-[10px] text-zinc-500 font-mono">Gesamt ${formatMinutes(userPeriodVal(u, k, 't'))}</p></div>`).join('')}</div>
         <p class="text-[10px] text-zinc-500 mt-3">Große Zahl = Lern-Zeit. Dies ist ein fremdes Profil, du kannst nichts verändern.</p>`;
+      renderUserSubjects(u);
+    }
+    // Kurse und aktuelle Fächer-Übersicht (Woche) im fremden Profil
+    function renderUserSubjects(u) {
+      let el = document.getElementById('user-subjects');
+      if (!el) { el = document.createElement('div'); el.id = 'user-subjects'; el.className = 'bg-card border border-border rounded-3xl p-6 mt-4'; document.getElementById('user-stats').insertAdjacentElement('afterend', el); }
+      const L = Array.isArray(u.subjects) ? u.subjects : [];
+      if (!L.length) { el.innerHTML = '<h3 class="text-base font-semibold text-white mb-2">📚 Kurse & Fächer-Übersicht</h3><p class="text-xs text-zinc-500">Noch keine Kurse sichtbar – sie erscheinen, sobald die Person die App das nächste Mal öffnet.</p>'; return; }
+      const fresh = (u.updatedAt && Date.now() - u.updatedAt < 8 * 864e5);
+      el.innerHTML = `<h3 class="text-base font-semibold text-white mb-1">📚 Kurse & Fächer-Übersicht</h3>
+        <p class="text-[11px] text-zinc-500 mb-4">Aktuelle Woche${fresh ? '' : ' (Stand der letzten Synchronisierung – evtl. nicht mehr aktuell)'}</p>
+        <div class="space-y-3">${L.map(r => {
+          const [n, c, g, v, z, t, b] = r, sum = (v || 0) + (z || 0) + (t || 0) + (b || 0), goalMin = Math.max(60, (Number(g) || 4) * 60), mx = Math.max(goalMin, sum), p = x => ((x || 0) / mx * 100) + '%';
+          return `<div class="space-y-1.5"><div class="flex items-baseline justify-between gap-2"><span class="text-xs sm:text-sm font-medium text-zinc-100 truncate">${c ? '<b class="text-emerald-400 mr-1.5">' + escHtml(c) + '</b>' : ''}${escHtml(n)}</span><div class="text-right shrink-0"><span class="text-xs sm:text-sm font-mono font-bold text-white">${formatMinutes(sum)}</span><span class="text-[11px] font-mono text-zinc-500"> / ${Number(g) || 0}h</span></div></div>
+            <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden flex border border-zinc-800/80"><div style="width:${p(v)}" class="bg-blue-500 h-full"></div><div style="width:${p(z)}" class="bg-purple-500 h-full"></div><div style="width:${p(t)}" class="bg-amber-500 h-full"></div><div style="width:${p(b)}" class="bg-emerald-500 h-full"></div></div></div>`;
+        }).join('')}</div>`;
     }
     // ===== UNIS END =====
 
@@ -3138,17 +3130,6 @@
       return { total, vorlesung, zentral, tutor, bibliothek, bySubject };
     }
 
-    function addManualSession(e) {
-      e.preventDefault();
-      const subject = document.getElementById('manual-subject').value;
-      const type = document.getElementById('manual-type').value;
-      const minutes = parseInt(document.getElementById('manual-minutes').value);
-      if (!minutes || minutes <= 0) return;
-
-      saveSession(subject, type, minutes);
-      toggleDrawer('manual-drawer');
-    }
-
     function saveSession(subject, type, minutes) {
       const newId = Date.now();
       sessions.unshift({
@@ -3221,33 +3202,6 @@
           </div>
         `;
       }).join('');
-
-      document.getElementById('log-count-badge').textContent = sessions.length;
-      const logContainer = document.getElementById('session-log');
-      if (sessions.length === 0) {
-        logContainer.innerHTML = `<p class="text-xs text-zinc-500 py-3 text-center">Keine manuellen oder Timer-Buchungen in dieser Woche.</p>`;
-      } else {
-        const badgeStyles = {
-          'Vorlesung': 'bg-blue-500/10 text-blue-400 border-blue-500/30',
-          'Zentralübung': 'bg-purple-500/10 text-purple-400 border-purple-500/30',
-          'Tutorübung': 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-          'Bibliothek': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-        };
-
-        logContainer.innerHTML = sessions.map(s => `
-          <div class="flex items-center justify-between bg-zinc-900/60 border border-zinc-800/70 rounded-xl px-3 py-2 text-xs">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="px-1.5 py-0.5 rounded border text-[10px] font-medium shrink-0 ${badgeStyles[s.type] || badgeStyles['Bibliothek']}">${TYPE_SHORT[s.type] || s.type}</span>
-              <span class="font-medium text-zinc-200 truncate">${s.subject}</span>
-            </div>
-            <div class="flex items-center gap-2.5 shrink-0 ml-2">
-              <span class="text-zinc-500 text-[11px] hidden sm:inline">${s.timestamp}</span>
-              <span class="font-mono font-semibold text-zinc-100">${s.minutes}m</span>
-              <button onclick="deleteSession(${s.id})" class="text-zinc-600 hover:text-red-400 transition">✕</button>
-            </div>
-          </div>
-        `).join('');
-      }
     }
 
     // ==========================================
@@ -3699,9 +3653,8 @@
 </button>
 <div id="logout-modal" class="hidden fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4" onclick="if(event.target===this)closeLogoutMenu()">
   <div class="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 w-full max-w-sm space-y-3">
-    <h3 class="text-lg font-bold text-white">Willst du den Account wechseln oder ausloggen?</h3>
+    <h3 class="text-lg font-bold text-white">Willst du dich ausloggen?</h3>
     <p class="text-xs text-zinc-400">Deine Daten werden vorher in der Cloud gespeichert.</p>
-    <button onclick="doLogout('switch')" class="w-full py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold">⇄ Account wechseln</button>
     <button onclick="doLogout('out')" class="w-full py-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 text-sm font-semibold">🚪 Ausloggen</button>
     <button onclick="closeLogoutMenu()" class="w-full py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm">Abbrechen</button>
   </div>
