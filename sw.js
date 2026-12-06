@@ -1,6 +1,6 @@
-const CACHE='clockit-v14';
+const CACHE='clockit-v15';
 const CDN=['cdn.tailwindcss.com','fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com','cdnjs.cloudflare.com'];
-const CORE=['./','./index.html','./manifest.json','./icon.svg','./accounts.js','./export-excel.js','./firebase-config.js','./app-data.js','./unis-data.js','./map-data.js','./geo-data.js','./states-data.js','./uni-map.js','./logos/eth.png','./logos/uva.png','./logos/default.svg','./logos/tum.png','./logos/lmu.png','./logos/mannheim.png','./logos/darmstadt.png','./logos/kit.png'];
+const CORE=['./', './index.html', './manifest.json', './icon.svg', './accounts.js', './export-excel.js', './firebase-config.js', './app-data.js', './unis-data.js', './map-data.js', './geo-data.js', './states-data.js', './uni-map.js', './logo-default.svg', './logo-tum.png', './logo-lmu.png', './logo-mannheim.png', './logo-kit.png', './logo-darmstadt.png', './logo-eth.png', './logo-uva.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
@@ -9,10 +9,9 @@ self.addEventListener('fetch',e=>{
   if(u.origin!==location.origin&&!CDN.includes(u.hostname))return;
   // Cloud-Sync (Datenbank-API) nie cachen
   if(u.pathname.endsWith('.json')&&u.pathname.includes('/clockit/'))return;
-  // Stale-while-revalidate: erst Cache, im Hintergrund aktualisieren
+  // Netzwerk zuerst (neue Dateien erscheinen sofort), bei fehlender Verbindung aus dem Cache
   e.respondWith(caches.open(CACHE).then(async c=>{
-    const hit=await c.match(r,{ignoreSearch:false});
-    const net=fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res;}).catch(()=>hit);
-    return hit||net;
+    try{const res=await fetch(r,{cache:'no-cache'});if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res;}
+    catch(err){const hit=await c.match(r);if(hit)return hit;throw err;}
   }));
 });

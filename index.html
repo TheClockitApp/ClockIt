@@ -2330,11 +2330,11 @@
       const has = k => d[k] !== undefined && d[k] !== null;
       const str = (k, n, def = '') => has(k) ? String(d[k]).slice(0, n) : (b[k] !== undefined ? b[k] : def);
       const num = (k) => has(k) ? ((typeof d[k] === 'number' && isFinite(d[k])) ? d[k] : 0) : (b[k] || 0);
-      const logo = str('logo', 200, 'logos/default.svg');
+      const logo = str('logo', 200, 'logo-default.svg');
       return {
         id, name: str('name', 100, id), short: str('short', 24, id),
         color: has('color') ? (HEX6.test(d.color) ? d.color : '#52525b') : (b.color || '#52525b'),
-        logo: /^((?:logos\/(?:[\w\-]+\/)*|uni\d\d\/)[\w\-]+\.(?:svg|png|webp|jpe?g)|https:\/\/[^\s"'<>]+)$/.test(logo) ? logo : 'logos/default.svg',
+        logo: /^((?:logos\/(?:[\w\-]+\/)*|uni\d\d\/)?[\w\-]+\.(?:svg|png|webp|jpe?g)|https:\/\/[^\s"'<>]+)$/.test(logo) ? logo : 'logo-default.svg',
         city: str('city', 60), region: str('region', 60), country: has('country') ? String(d.country).slice(0, 4).toUpperCase() : (b.country || ''),
         lat: num('lat'), lon: num('lon'), qs: num('qs'), qsTie: has('qsTie') ? !!d.qsTie : !!b.qsTie, qsBand: has('qsBand') ? !!d.qsBand : !!b.qsBand,
         programs: (has('programs') ? (Array.isArray(d.programs) ? d.programs : []) : (b.programs || Object.keys(window.PROGRAMS || {}))).filter(p => progById(p))
