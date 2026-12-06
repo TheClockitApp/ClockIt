@@ -44,11 +44,11 @@ window.UNIVERSITIES = [
     programs: ['bwl','vwl','wirtschaftsinformatik','informatik','mathematik','psychologie','jura','politikwissenschaft','soziologie','lehramt','sonstiges'] },
   { id: 'kit', country: 'DE', city: 'Karlsruhe', region: 'Baden-Württemberg', lat: 49.01, lon: 8.40, qs: 110, name: 'Karlsruher Institut für Technologie (KIT)', short: 'KIT', color: '#009682', logo: 'logos/kit.svg',
     programs: ['maschinenbau','elektrotechnik','informatik','wirtschaftsinformatik','bauingenieurwesen','architektur','physik','mathematik','chemie','biologie','wirtschaftsingenieurwesen','lehramt','sonstiges'] },
-  { id: 'darmstadt', country: 'DE', city: 'Darmstadt', region: 'Hessen', lat: 49.87, lon: 8.65, qs: 250, name: 'Technische Universität Darmstadt', short: 'TU Darmstadt', color: '#5A6068', logo: 'logos/darmstadt.svg',
+  { id: 'darmstadt', country: 'DE', city: 'Darmstadt', region: 'Hessen', lat: 49.87, lon: 8.65, qs: 250, name: 'Technische Universität Darmstadt', short: 'TU Darmstadt', color: '#5A6068', logo: 'logos/universities/darmstadt/logo.png',
     programs: ['maschinenbau','elektrotechnik','informatik','wirtschaftsinformatik','bauingenieurwesen','architektur','physik','mathematik','chemie','biologie','wirtschaftsingenieurwesen','lehramt','sonstiges'] }
-  ,{ id: 'eth', country: 'CH', name: 'ETH Zürich', short: 'ETH Zürich', color: '#1F407A', logo: 'logos/eth.svg', city: 'Zürich', region: 'Zürich', lat: 47.376, lon: 8.548, qs: 8,
+  ,{ id: 'eth', country: 'CH', name: 'ETH Zürich', short: 'ETH Zürich', color: '#1F407A', logo: 'logos/universities/eth/logo.png', city: 'Zürich', region: 'Zürich', lat: 47.376, lon: 8.548, qs: 8, qsTie: true,
     programs: ['maschinenbau','elektrotechnik','informatik','bauingenieurwesen','architektur','physik','mathematik','chemie','biologie','medizin','sonstiges'] },
-  { id: 'uva', country: 'NL', name: 'Universiteit van Amsterdam (UvA)', short: 'UvA', color: '#000000', logo: 'logos/uva.svg', city: 'Amsterdam', region: 'Nordholland', lat: 52.37, lon: 4.90, qs: 60,
+  { id: 'uva', country: 'NL', name: 'Universiteit van Amsterdam (UvA)', short: 'UvA', color: '#000000', logo: 'logos/universities/uva/logo.png', city: 'Amsterdam', region: 'Nordholland', lat: 52.37, lon: 4.90, qs: 60,
     programs: ['bwl','vwl','informatik','psychologie','politikwissenschaft','soziologie','jura','physik','mathematik','chemie','biologie','medizin','sonstiges'] }
 ];
 

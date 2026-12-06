@@ -295,7 +295,7 @@
             <span id="header-username" class="text-xs font-semibold text-zinc-200">Gast</span>
             <button onclick="openLogoutMenu()" class="text-[11px] text-zinc-500 hover:text-zinc-200 ml-1" title="Account wechseln / Ausloggen">⇄</button>
             <button onclick="openSettings()" class="text-[12px] text-zinc-500 hover:text-zinc-200" title="Einstellungen">⚙️</button>
-            <button id="version-tag" onclick="openChangelog()" class="relative text-[10px] leading-none font-mono text-zinc-500 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-600 rounded-md px-1.5 py-1 transition" title="Was ist neu?">v.a.09<span id="version-dot" class="hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400"></span></button>
+            <button id="version-tag" onclick="openChangelog()" class="relative text-[10px] leading-none font-mono text-zinc-500 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-600 rounded-md px-1.5 py-1 transition" title="Was ist neu?">v.a.10<span id="version-dot" class="hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400"></span></button>
           </div>
         </div>
       </div>
@@ -955,8 +955,16 @@
     }
 
     // ===== CHANGELOG START =====
-    const APP_VERSION = 'v.a.09';
+    const APP_VERSION = 'v.a.10';
     const CHANGELOG = [
+      { v: 'v.a.10', date: '06.12.2026', items: [
+        'Über 500 Hochschulen sind jetzt dabei – aus den beiden Logo-Seiten (logo.dev: USA, UK, Europa, Asien, Afrika, Südamerika; Wikipedia: deutsche Hochschulen). Jede hat ein Logo, eine Hintergrundfarbe, Ort und – wo vorhanden – das QS-Ranking 2027.',
+        'Karte: Alle neuen Hochschulen erscheinen mit ihrem Logo auf der Karte, auch außerhalb Europas und Nordamerikas.',
+        'QS-Ranking: Ab Platz 501 veröffentlicht QS nur Bänder – dort steht jetzt z. B. „801+“. Wo kein Rang bekannt ist, steht „–“.',
+        'Doppelte Hochschulen und Logos wurden aussortiert, jeweils das beste/aktuellste Logo blieb. ETH, UvA und TU Darmstadt haben jetzt ihr echtes Logo statt des Platzhalters.',
+        'Registrierung: Die Uni-Auswahl ist nach Land gruppiert und alphabetisch sortiert.',
+        'Für dich als Admin: Pro Hochschule gibt es einen Ordner in logos/universities/ mit Logo, Beschreibung, Farbe und QS-Rang; das Skript tools/import-saved-pages.py erzeugt alles neu.'
+      ] },
       { v: 'v.a.09', date: '06.12.2026', items: [
         'Karte: „Berlin“ und „Brandenburg“ stehen jetzt an der richtigen Stelle (Beschriftung sitzt im Inneren des Bundeslands statt am Schwerpunkt).',
         'Karte: komplett neu gezeichnet – deutlich genauere Küsten und Landesgrenzen in Europa und Nordamerika (USA, Kanada, Mexiko, Mittelamerika, Karibik), dazu die Großen Seen. Linien sind glatter, das Bild ist auf Handy-Displays schärfer. (Handgezeichnete Näherung, keine amtlichen Grenzen.)',
@@ -2294,7 +2302,7 @@
       return (window.COUNTRIES = window.COUNTRIES || {})[c] = { name, en, flag };
     }
     function normStr(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
-    function qsText(u) { return u.qs ? (u.qsTie ? '=' : '') + u.qs : '–'; }
+    function qsText(u) { return u.qs ? (u.qsTie ? '=' : '') + u.qs + (u.qsBand ? '+' : '') : '–'; }
     function accentOf(u) {   // sehr dunkle Unifarben (z. B. Schwarz) bekommen für Ränder einen sichtbaren Grauton
       const m = /^#([0-9a-f]{6})$/i.exec((u && u.color) || ''); if (!m) return '#52525b';
       const n = parseInt(m[1], 16), lum = (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
@@ -2316,7 +2324,7 @@
         color: has('color') ? (HEX6.test(d.color) ? d.color : '#52525b') : (b.color || '#52525b'),
         logo: /^(logos\/(?:[\w\-]+\/)*[\w\-]+\.(?:svg|png|webp|jpe?g)|https:\/\/[^\s"'<>]+)$/.test(logo) ? logo : 'logos/default.svg',
         city: str('city', 60), region: str('region', 60), country: has('country') ? String(d.country).slice(0, 4).toUpperCase() : (b.country || ''),
-        lat: num('lat'), lon: num('lon'), qs: num('qs'), qsTie: has('qsTie') ? !!d.qsTie : !!b.qsTie,
+        lat: num('lat'), lon: num('lon'), qs: num('qs'), qsTie: has('qsTie') ? !!d.qsTie : !!b.qsTie, qsBand: has('qsBand') ? !!d.qsBand : !!b.qsBand,
         programs: (has('programs') ? (Array.isArray(d.programs) ? d.programs : []) : (b.programs || Object.keys(window.PROGRAMS || {}))).filter(p => progById(p))
       };
     }
@@ -2734,7 +2742,11 @@
     }
     function initAuthSelects() {
       const u = document.getElementById('auth-uni'); if (!u) return;
-      u.innerHTML = '<option value="">– keine Angabe –</option>' + (window.UNIVERSITIES || []).map(x => `<option value="${x.id}">${escHtml(x.name)}</option>`).join('');
+      const byC = {};
+      (window.UNIVERSITIES || []).forEach(x => (byC[x.country || ''] = byC[x.country || ''] || []).push(x));
+      const cs = Object.keys(byC).sort((a, b) => (a === 'DE' ? -1 : b === 'DE' ? 1 : countryInfo(a).name.localeCompare(countryInfo(b).name, 'de')));
+      u.innerHTML = '<option value="">– keine Angabe –</option>' + cs.map(c => `<optgroup label="${escHtml(c ? countryInfo(c).flag + ' ' + countryInfo(c).name : 'Weitere')}">`
+        + byC[c].slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(x => `<option value="${x.id}">${escHtml(x.name)}</option>`).join('') + '</optgroup>').join('');
       fillProgramSelect(document.getElementById('auth-program'), '');
     }
     function onAuthUniChange() {

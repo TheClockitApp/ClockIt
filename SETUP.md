@@ -36,3 +36,6 @@ Die App kennt die Hochschulen aus `app-data.js` (Fallback, funktioniert offline)
 ## Hochschul-Logos importieren
 
 Das Skript `tools/import-logos.py` erzeugt aus logo.dev und/oder Wikipedia einen Ordner `logos/universities/` (ein Unterordner pro Hochschule mit `logo.png` und `uni.json` samt Farbe plus `index.json`). Hochladen genügt, die App lädt die Liste automatisch. Anleitung, Duplikatbericht und Farbkorrekturen: `tools/README-logos.md`.
+
+### Alle Hochschulen auf einmal (≈ 500) aus den gespeicherten Seiten
+`tools/import-saved-pages.py` hat die Ordner in `logos/universities/` erzeugt (Logo, Beschreibung, Hintergrundfarbe, QS-Rang). Eine Übersicht aller Hochschulen steht in `logos/universities/uebersicht.csv` (in Excel öffnen), der Duplikatbericht in `logos/universities/duplicates-report.md`. QS-Ränge über 500 sind nur für deutsche Hochschulen bekannt; fehlende Werte kannst du in `tools/data/qs-manual.csv` eintragen und das Skript neu laufen lassen (Details: `tools/README-logos.md`).
