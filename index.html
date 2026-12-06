@@ -779,6 +779,7 @@
   <script src="app-data.js"></script>
   <script src="map-data.js"></script>
   <script src="geo-data.js"></script>
+  <script src="states-data.js"></script>
   <script src="uni-map.js"></script>
   <script>
     // ============================================================================
@@ -955,8 +956,18 @@
     }
 
     // ===== CHANGELOG START =====
-    const APP_VERSION = 'v.a.10';
+    const APP_VERSION = 'v.a.11';
     const CHANGELOG = [
+      { v: 'v.a.11', date: '06.12.2026', items: [
+        'Über 1.200 Hochschulen sind jetzt dabei – aus deinem Ordner mit den Uni-Logos. Jede hat Logo, Beschreibung, Hintergrundfarbe und – wo bekannt – das QS-Ranking 2027, und alle erscheinen mit ihrem Profil auf der Karte.',
+        'Die Universität Heidelberg ist dabei (QS-Platz 86).',
+        'Logos: Wo es eine Hochschule schon gab, wurde das schönere Logo behalten – rund 100 wurden durch schärfere bzw. offizielle Logos aus deinem Ordner ersetzt. TUM und KIT haben jetzt ihr echtes Logo statt des Platzhalters.',
+        'Karte: Hochschulen in derselben Stadt sind minimal auseinandergerückt (nur ein paar hundert Meter), damit sich ihre Logos nicht mehr verdecken.',
+        'Karte: schärfer und detaillierter – mindestens doppelte Auflösung, feinere Küstenlinien beim starken Zoomen, neu gezeichnete Niederlande (Küste, Watteninseln, IJsselmeer, Westerschelde) und die großen Seen (Bodensee, Genfersee, Zürichsee, Lago Maggiore, Gardasee …).',
+        'Karte: Beim Heranzoomen erscheinen jetzt auch die Kantone der Schweiz und die Provinzen der Niederlande – wie schon die Bundesländer. Ein Klick wählt die Region; neue Länder lassen sich über tools/build-states.py ergänzen.',
+        'Regionen werden bei neuen Hochschulen automatisch aus ihrem Standort bestimmt (Deutschland, Schweiz, Niederlande). Die Länder-Auswahl heißt jetzt „Land oder Region“.',
+        'Für dich als Admin: tools/import-uni-images.py legt pro Hochschule einen Ordner mit Logo, Beschreibung (inkl. Farbe und QS-Rang) an; doppelte Logos werden verglichen und das schönere bleibt. Siehe tools/README-logos.md und tools/README-map.md.'
+      ] },
       { v: 'v.a.10', date: '06.12.2026', items: [
         'Über 500 Hochschulen sind jetzt dabei – aus den beiden Logo-Seiten (logo.dev: USA, UK, Europa, Asien, Afrika, Südamerika; Wikipedia: deutsche Hochschulen). Jede hat ein Logo, eine Hintergrundfarbe, Ort und – wo vorhanden – das QS-Ranking 2027.',
         'Karte: Alle neuen Hochschulen erscheinen mit ihrem Logo auf der Karte, auch außerhalb Europas und Nordamerikas.',
@@ -2328,6 +2339,14 @@
         programs: (has('programs') ? (Array.isArray(d.programs) ? d.programs : []) : (b.programs || Object.keys(window.PROGRAMS || {}))).filter(p => progById(p))
       };
     }
+    // Fehlende Region (Bundesland/Kanton/Provinz) aus den Regionsflächen der Karte ableiten – gilt für jedes Land, für das die Karte Regionen kennt
+    function fillRegions() {
+      if (!window.UniMap || !UniMap.stateAt) return;
+      (window.UNIVERSITIES || []).forEach(u => {
+        if (u.region || !u.country || !(u.lat || u.lon) || !UniMap.hasStates(u.country)) return;
+        const r = UniMap.stateAt(u.country, u.lon, u.lat); if (r) u.region = r;
+      });
+    }
     function mergeUniversities(list) {
       if (!Array.isArray(list)) return;
       const cur = window.UNIVERSITIES = window.UNIVERSITIES || [];
@@ -2337,6 +2356,7 @@
         if (!n) return;
         if (i >= 0) cur[i] = n; else cur.push(n);
       });
+      try { fillRegions(); } catch (e) {}
       try { initAuthSelects(); renderLbFilters(); const v = document.getElementById('view-unis'); if (v && !v.classList.contains('hidden')) renderUnis(); } catch (e) {}
     }
 
@@ -2431,13 +2451,13 @@
       pkState[el.dataset.pk].q = el.value; pkRefreshList(el.dataset.pk);
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') pkCloseAll(); });
-    pkRegister('pk-uni-region', { placeholder: 'Land oder Bundesland suchen …', get: () => ({ country: uniCountry, region: uniRegion }), label: regionLabel, rows: regionRows, pick: d => setUniRegionSel(d.c || '', d.r || '') });
+    pkRegister('pk-uni-region', { placeholder: 'Land oder Region suchen …', get: () => ({ country: uniCountry, region: uniRegion }), label: regionLabel, rows: regionRows, pick: d => setUniRegionSel(d.c || '', d.r || '') });
 
     // ----- Karte -----
     const mapHooks = {
       onUni: id => focusUni(id),
       onCountry: c => setUniRegionSel(c, ''),
-      onState: n => setUniRegionSel('DE', n),
+      onState: (n, c) => setUniRegionSel(c || 'DE', n),
       tip: (h, x, y) => {
         const tip = document.getElementById('uni-tip'); if (!tip) return;
         if (!h) return tip.classList.add('hidden');
@@ -2445,7 +2465,7 @@
         let t = '';
         if (h.t === 'uni') t = h.u.name + (h.u.qs ? '  ·  QS ' + qsText(h.u) : '');
         else if (h.t === 'country') { const n = unis.filter(u => u.country === h.k).length; t = `${countryInfo(h.k).flag} ${countryInfo(h.k).name} · ${n} ${n === 1 ? 'Hochschule' : 'Hochschulen'}`; }
-        else { const n = unis.filter(u => u.region === h.k).length; t = `${h.k} · ${n} ${n === 1 ? 'Hochschule' : 'Hochschulen'}`; }
+        else { const n = unis.filter(u => u.region === h.k && (!h.c || u.country === h.c)).length; t = `${h.k}${h.c ? ' · ' + countryInfo(h.c).flag : ''} · ${n} ${n === 1 ? 'Hochschule' : 'Hochschulen'}`; }
         tip.textContent = t; tip.classList.remove('hidden');
         const w = document.getElementById('uni-map-wrap').getBoundingClientRect(), c = document.getElementById('uni-map-canvas').getBoundingClientRect();
         tip.style.left = Math.max(4, Math.min(w.width - tip.offsetWidth - 4, x + (c.left - w.left) + 14)) + 'px';
@@ -2460,7 +2480,7 @@
     }
     function camToSelection() {
       if (!window.UniMap) return;
-      if (uniRegion) { if (uniCountry === 'DE' && UniMap.fitState(uniRegion)) return; UniMap.fitUnis(filteredUnis()); }
+      if (uniRegion) { if (UniMap.fitState(uniRegion, uniCountry || undefined)) return; UniMap.fitUnis(filteredUnis()); }
       else if (uniCountry) { if (!UniMap.fitCountry(uniCountry)) UniMap.fitUnis(filteredUnis()); }
       else UniMap.fitEurope();
     }
@@ -2945,7 +2965,7 @@
     }
     function lbUniList() { return (window.UNIVERSITIES || []).filter(u => (!lbFilter.country || u.country === lbFilter.country) && (!lbFilter.region || u.region === lbFilter.region)); }
     pkRegister('pk-lb-region', {
-      placeholder: 'Land oder Bundesland suchen …', get: () => ({ country: lbFilter.country, region: lbFilter.region }), label: regionLabel, rows: regionRows,
+      placeholder: 'Land oder Region suchen …', get: () => ({ country: lbFilter.country, region: lbFilter.region }), label: regionLabel, rows: regionRows,
       pick: d => { lbFilter.country = d.c || ''; lbFilter.region = d.r || ''; renderLeaderboard(); }
     });
     pkRegister('pk-lb-uni', {

@@ -29,8 +29,8 @@ Die App kennt die Hochschulen aus `app-data.js` (Fallback, funktioniert offline)
 
 - Die Karte (`uni-map.js`) zeichnet Europa und Nordamerika mit Küsten und Grenzen, Deutschland mit Bundesländern und einen Globus (weit herauszoomen oder 🌍). Mausrad, Pinch und Ziehen funktionieren. Unis sind Punkte und wachsen beim Heranzoomen zu Logo-Plaketten (so groß, wie der Platz zum Nachbarn erlaubt; Unis ohne eigenes Logo bleiben Punkte).
 - Die Ländergrenzen stehen in `map-data.js`. Diese Datei wird **erzeugt**: Quellen sind die Python-Dateien in `tools/mapsrc/`, gebaut wird mit `python3 tools/build-map.py` (braucht Python 3, numpy, scipy und Pillow). Beschreibung und Vorschau-Befehl: `tools/README-map.md`.
-- Alle Umrisse sind **von Hand gezeichnete Näherungen** und keine amtlichen Grenzen. Für exakte Grenzen die Quellen durch Natural-Earth-Daten ersetzen. Nicht enthalten: US-Bundesstaaten, kanadische Provinzen, Länder außerhalb Europas/Nordamerikas (dort gibt es nur grobe Kontinentflächen in `geo-data.js`).
-- Neue Bundesländer von Deutschland: Eintrag in `geo-data.js` unter `states` (Name muss exakt dem Feld `region` der Hochschulen entsprechen).
+- Alle Umrisse sind **von Hand gezeichnete Näherungen** und keine amtlichen Grenzen. Für exakte Grenzen die Quellen durch Natural-Earth-Daten ersetzen. Beim starken Heranzoomen erscheinen Regionen für Deutschland (Bundesländer), die Schweiz (Kantone) und die Niederlande (Provinzen, `states-data.js`). Weitere Länder: Ankerpunkte in `tools/states/XX.txt` anlegen und `python3 tools/build-states.py` ausführen (siehe `tools/README-map.md`). Nicht enthalten: US-Bundesstaaten, kanadische Provinzen, Länder außerhalb Europas/Nordamerikas (dort gibt es nur grobe Kontinentflächen in `geo-data.js`). Hochschulen derselben Stadt liegen mit etwa 700 m Abstand nebeneinander, damit sie sich nicht überdecken.
+- Neue Bundesländer von Deutschland: Eintrag in `geo-data.js` unter `states` (Name muss exakt dem Feld `region` der Hochschulen entsprechen). Kantone/Provinzen: `tools/states/*.txt` + `python3 tools/build-states.py`.
 - Nach Änderungen an Kartendateien die Cache-Version in `sw.js` (`CACHE`) erhöhen.
 
 ## Hochschul-Logos importieren
@@ -39,3 +39,6 @@ Das Skript `tools/import-logos.py` erzeugt aus logo.dev und/oder Wikipedia einen
 
 ### Alle Hochschulen auf einmal (≈ 500) aus den gespeicherten Seiten
 `tools/import-saved-pages.py` hat die Ordner in `logos/universities/` erzeugt (Logo, Beschreibung, Hintergrundfarbe, QS-Rang). Eine Übersicht aller Hochschulen steht in `logos/universities/uebersicht.csv` (in Excel öffnen), der Duplikatbericht in `logos/universities/duplicates-report.md`. QS-Ränge über 500 sind nur für deutsche Hochschulen bekannt; fehlende Werte kannst du in `tools/data/qs-manual.csv` eintragen und das Skript neu laufen lassen (Details: `tools/README-logos.md`).
+
+### Hochschulen aus deinem Bilder-Ordner (`images`, ≈ 1000 Bilder)
+`tools/import-uni-images.py` legt für jedes Bild einen Ordner in `logos/universities/` an (Logo 256 × 256, `beschreibung.txt` mit Ort, QS-Rang 2027, Hintergrundfarbe, `uni.json`) und trägt die Hochschule in `index.json` ein; sie erscheint dann auf der Karte. Mehrfach vorhandene Hochschulen: nur das schönere Logo bleibt (`logos/universities/duplicates-report.md`). Neue Bilder: Zeile in `tools/data/unis-new.tsv` (Stadt in `tools/data/cities.tsv`) ergänzen und das Skript erneut ausführen. Details: `tools/README-logos.md`.

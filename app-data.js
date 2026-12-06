@@ -36,13 +36,13 @@ window.PROGRAMS = {
 
 // Universitäten (color = Hintergrundfarbe in der Rangliste)
 window.UNIVERSITIES = [
-  { id: 'tum', country: 'DE', city: 'München', region: 'Bayern', lat: 48.15, lon: 11.57, qs: 25, name: 'Technische Universität München', short: 'TUM', color: '#0065BD', logo: 'logos/tum.svg',
+  { id: 'tum', country: 'DE', city: 'München', region: 'Bayern', lat: 48.15, lon: 11.57, qs: 25, name: 'Technische Universität München', short: 'TUM', color: '#0065BD', logo: 'logos/universities/tum/logo.png',
     programs: ['maschinenbau','elektrotechnik','informatik','wirtschaftsinformatik','bauingenieurwesen','architektur','physik','mathematik','chemie','biologie','wirtschaftsingenieurwesen','bwl','medizin','lehramt','sport','sonstiges'] },
-  { id: 'lmu', country: 'DE', city: 'München', region: 'Bayern', lat: 48.15, lon: 11.58, qs: 61, name: 'Ludwig-Maximilians-Universität München', short: 'LMU', color: '#00883A', logo: 'logos/lmu.svg',
+  { id: 'lmu', country: 'DE', city: 'München', region: 'Bayern', lat: 48.15, lon: 11.58, qs: 61, name: 'Ludwig-Maximilians-Universität München', short: 'LMU', color: '#00883A', logo: 'logos/universities/lmu/logo.png',
     programs: ['medizin','jura','bwl','vwl','psychologie','politikwissenschaft','soziologie','informatik','physik','mathematik','chemie','biologie','lehramt','sonstiges'] },
   { id: 'mannheim', country: 'DE', city: 'Mannheim', region: 'Baden-Württemberg', lat: 49.49, lon: 8.46, qs: 425, qsTie: true, name: 'Universität Mannheim', short: 'Mannheim', color: '#002A5C', logo: 'logos/mannheim.svg',
     programs: ['bwl','vwl','wirtschaftsinformatik','informatik','mathematik','psychologie','jura','politikwissenschaft','soziologie','lehramt','sonstiges'] },
-  { id: 'kit', country: 'DE', city: 'Karlsruhe', region: 'Baden-Württemberg', lat: 49.01, lon: 8.40, qs: 110, name: 'Karlsruher Institut für Technologie (KIT)', short: 'KIT', color: '#009682', logo: 'logos/kit.svg',
+  { id: 'kit', country: 'DE', city: 'Karlsruhe', region: 'Baden-Württemberg', lat: 49.01, lon: 8.40, qs: 110, name: 'Karlsruher Institut für Technologie (KIT)', short: 'KIT', color: '#009682', logo: 'logos/universities/kit/logo.png',
     programs: ['maschinenbau','elektrotechnik','informatik','wirtschaftsinformatik','bauingenieurwesen','architektur','physik','mathematik','chemie','biologie','wirtschaftsingenieurwesen','lehramt','sonstiges'] },
   { id: 'darmstadt', country: 'DE', city: 'Darmstadt', region: 'Hessen', lat: 49.87, lon: 8.65, qs: 250, name: 'Technische Universität Darmstadt', short: 'TU Darmstadt', color: '#5A6068', logo: 'logos/universities/darmstadt/logo.png',
     programs: ['maschinenbau','elektrotechnik','informatik','wirtschaftsinformatik','bauingenieurwesen','architektur','physik','mathematik','chemie','biologie','wirtschaftsingenieurwesen','lehramt','sonstiges'] }
