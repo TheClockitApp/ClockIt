@@ -2333,7 +2333,7 @@
       return {
         id, name: str('name', 100, id), short: str('short', 24, id),
         color: has('color') ? (HEX6.test(d.color) ? d.color : '#52525b') : (b.color || '#52525b'),
-        logo: /^(logos\/(?:[\w\-]+\/)*[\w\-]+\.(?:svg|png|webp|jpe?g)|https:\/\/[^\s"'<>]+)$/.test(logo) ? logo : 'logos/default.svg',
+        logo: /^((?:logos\/(?:[\w\-]+\/)*|uni\d\d\/)[\w\-]+\.(?:svg|png|webp|jpe?g)|https:\/\/[^\s"'<>]+)$/.test(logo) ? logo : 'logos/default.svg',
         city: str('city', 60), region: str('region', 60), country: has('country') ? String(d.country).slice(0, 4).toUpperCase() : (b.country || ''),
         lat: num('lat'), lon: num('lon'), qs: num('qs'), qsTie: has('qsTie') ? !!d.qsTie : !!b.qsTie, qsBand: has('qsBand') ? !!d.qsBand : !!b.qsBand,
         programs: (has('programs') ? (Array.isArray(d.programs) ? d.programs : []) : (b.programs || Object.keys(window.PROGRAMS || {}))).filter(p => progById(p))
@@ -2375,9 +2375,9 @@
       if (fresh.length) mergeUniversities(fresh);
     }
     setTimeout(() => {
-      const KEY = 'clockit_unis_extra_v1';
+      const KEY = 'clockit_unis_extra_v2';
       try { mergeImportedUnis(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {}
-      fetch('logos/universities/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(list => {
+      fetch('unis-index.json', { cache: 'no-cache' }).then(r => r.ok ? r : fetch('logos/universities/index.json', { cache: 'no-cache' })).then(r => r.ok ? r.json() : null).then(list => {
         if (!Array.isArray(list)) return;
         mergeImportedUnis(list);
         try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 2000))); } catch (e) {}
