@@ -777,6 +777,7 @@
   </main>
 
   <script src="app-data.js"></script>
+  <script src="unis-data.js"></script>
   <script src="map-data.js"></script>
   <script src="geo-data.js"></script>
   <script src="states-data.js"></script>
@@ -2375,13 +2376,8 @@
       if (fresh.length) mergeUniversities(fresh);
     }
     setTimeout(() => {
-      const KEY = 'clockit_unis_extra_v2';
-      try { mergeImportedUnis(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {}
-      fetch('unis-index.json', { cache: 'no-cache' }).then(r => r.ok ? r : fetch('logos/universities/index.json', { cache: 'no-cache' })).then(r => r.ok ? r.json() : null).then(list => {
-        if (!Array.isArray(list)) return;
-        mergeImportedUnis(list);
-        try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 2000))); } catch (e) {}
-      }).catch(() => {});
+      try { localStorage.removeItem('clockit_unis_extra_v1'); localStorage.removeItem('clockit_unis_extra_v2'); } catch (e) {}   // alte Zwischenspeicher
+      mergeImportedUnis(window.UNIS_EXTRA);   // Hochschulen aus unis-data.js (Logos: logos/<id>.png)
     }, 0);
 
     // ----- Durchsuchbare Auswahl (Dropdown mit Suche, zweistufig für Land → Bundesland) -----
