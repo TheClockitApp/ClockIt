@@ -77,5 +77,8 @@ window.QS_NOTE = 'QS World University Rankings 2027 (veröffentlicht Juni 2026).
 window.COUNTRIES = {
   DE: { name: 'Deutschland', en: 'Germany', flag: '🇩🇪' },
   CH: { name: 'Schweiz', en: 'Switzerland', flag: '🇨🇭' },
-  NL: { name: 'Niederlande', en: 'Netherlands', flag: '🇳🇱' }
+  NL: { name: 'Niederlande', en: 'Netherlands', flag: '🇳🇱' },
+  AT: { name: 'Österreich', en: 'Austria', flag: '🇦🇹' },
+  US: { name: 'USA', en: 'United States', flag: '🇺🇸' },
+  GB: { name: 'Vereinigtes Königreich', en: 'United Kingdom', flag: '🇬🇧' }
 };

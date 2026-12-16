@@ -209,6 +209,36 @@
     </div>
   </div>
 
+  <!-- Modal: Zeit nachtragen -->
+  <div id="manual-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-card border border-border rounded-3xl p-6 max-w-md w-full shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-semibold text-white">Zeit nachtragen</h3>
+        <button onclick="closeManualModal()" class="text-zinc-500 hover:text-zinc-200 text-sm">✕</button>
+      </div>
+      <p class="text-[11px] text-zinc-500 mb-4">Für die aktuelle Woche. Nachgetragen werden können maximal <strong class="text-zinc-300">8 Stunden pro Tag</strong>.</p>
+      <form onsubmit="addManualSession(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs text-zinc-400 mb-1">Tag</label><input id="manual-date" type="date" required onchange="updateManualHint()" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500"></div>
+          <div><label class="block text-xs text-zinc-400 mb-1">Kategorie</label>
+            <select id="manual-type" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500">
+              <option value="Bibliothek">Lernen</option><option value="Vorlesung">Vorlesung</option><option value="Zentralübung">Zentralübung</option><option value="Tutorübung">Tutorübung</option>
+            </select></div>
+        </div>
+        <div><label class="block text-xs text-zinc-400 mb-1">Fach</label><select id="manual-subject" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500"></select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs text-zinc-400 mb-1">Stunden</label><input id="manual-h" type="number" min="0" max="8" value="1" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500"></div>
+          <div><label class="block text-xs text-zinc-400 mb-1">Minuten</label><input id="manual-m" type="number" min="0" max="59" value="0" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500"></div>
+        </div>
+        <p id="manual-hint" class="text-[11px] text-zinc-500"></p>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeManualModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition">Abbrechen</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition">Nachtragen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Wochenplan-Block hinzufügen -->
   <div id="plan-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="bg-card border border-border rounded-3xl p-6 max-w-md w-full shadow-2xl">
@@ -458,6 +488,7 @@
               <button id="timer-clockit-btn" onclick="clockIt()" class="hidden w-full mt-2.5 py-3 px-4 rounded-xl font-bold text-sm bg-white hover:bg-zinc-200 text-zinc-950 transition shadow-lg shadow-white/10">
                 <span id="timer-clockit-label">Clock it!</span>
               </button>
+              <button onclick="openManualModal()" class="block mx-auto mt-3 text-[11px] text-zinc-500 hover:text-emerald-400 transition">✍️ Zeit nachtragen</button>
               <p id="timer-clockit-hint" class="text-center text-[11px] text-zinc-500 mt-1.5">Gespeichert wird erst, wenn du auf <strong class="text-zinc-300">Clock it!</strong> drückst.</p>
             </div>
           </div>
@@ -521,13 +552,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="shareFixedSchedule()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition" title="Teilt deine festen VL/ZÜ/TÜ mit deinen Freunden">
-            📤 Plan mit Gruppe teilen
+          <button onclick="shareFixedSchedule()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition" title="Kopiert deine festen VL/ZÜ/TÜ als Code">
+            📋 Plan kopieren
           </button>
-          <button onclick="importFixedSchedule()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition" title="Lädt den festen VL/ZÜ/TÜ Stundenplan der Gruppe">
-            📥 Gruppen-Plan laden
+          <button onclick="importFixedSchedule()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition" title="Lädt einen Plan-Code">
+            📥 Plan einfügen
           </button>
-          <button onclick="resetPlannerForNewWeek()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition">
+          <button onclick="resetPlannerClick()" class="text-xs px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition">
             🔄 Neue Woche (Lernblöcke leeren)
           </button>
           <button onclick="openPlanModal()" class="text-xs px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold transition shadow-sm">
@@ -924,8 +955,15 @@
     }
 
     // ===== CHANGELOG START =====
-    const APP_VERSION = 'v.a.12';
+    const APP_VERSION = 'v.a.13';
     const CHANGELOG = [
+      { v: 'v.a.13', date: '15.12.2026', items: [
+        'Rangliste repariert: Deine Zeit wird wieder in die Cloud übertragen (Fehler bei der Fächer-Übersicht behoben).',
+        'Wochenplan: Plan als Code kopieren und einfügen, Blöcke und ganze Tage auf andere Wochentage kopieren (⧉).',
+        'Reset fragt jetzt immer nach, bevor Zeit verworfen wird – ebenso „Neue Woche“ im Wochenplan.',
+        'Zeit nachtragen: für die aktuelle Woche, maximal 8 Stunden pro Tag.',
+        'Neue Hochschulen: WU Wien, Princeton University und UCLA; Staatsgrenzen für USA, England und Österreich.'
+      ] },
       { v: 'v.a.12', date: '07.12.2026', items: [
         'Die Stoppuhr ist jetzt der Standard, der Countdown ist die zweite Option.',
         'Entfernt: „Verlauf & Einzelbuchungen“, „Einheit manuell nachtragen“ und „Account wechseln“.',
@@ -1263,7 +1301,7 @@
           tuMins: stats.tutor,
           activeStatus,
           // Kurse + aktuelle Fächer-Übersicht (diese Woche) für fremde Profile: [Name, Kürzel, Ziel (h), Vorlesung, Zentralübung, Tutorübung, Lernen] in Minuten
-          subjects: userSubjects.slice(0, 40).map(sub => { const it = stats.bySubject[sub] || {}; return [String(sub).slice(0, 60), String(getSubjectCode(sub) || '').slice(0, 10), parseFloat(subjectGoals[sub]) || 0, it.v || 0, it.z || 0, it.t || 0, it.b || 0]; }),
+          subjects: userSubjects.slice(0, 40).map(sub => { const it = stats.bySubject[sub] || {}; return { n: String(sub).slice(0, 60), c: String(getSubjectCode(sub) || '').slice(0, 10), g: parseFloat(subjectGoals[sub]) || 0, v: it.v || 0, z: it.z || 0, t: it.t || 0, b: it.b || 0 }; }),
           updatedAt: Date.now()
         }
       };
@@ -1625,89 +1663,55 @@
     }
 
     // ==========================================
-    // 4. GRUPPEN-STUNDENPLAN TEILEN (VL/ZÜ/TÜ)
+    // 4. STUNDENPLAN KOPIEREN / TEILEN (per Code) + BLÖCKE DUPLIZIEREN
     // ==========================================
+    const fixedPlanItems = () => plannerItems.filter(i => isAutoCountType(i.type));
+
+    // Kopiert den festen Plan (VL/ZÜ/TÜ) als Code in die Zwischenablage – zum Einfügen bei dir selbst oder bei Freunden.
     async function shareFixedSchedule() {
-      const fixedItems = plannerItems
-        .filter(i => isAutoCountType(i.type))
-        .map(i => ({ day: i.day, time: i.time, subject: i.subject, type: i.type, duration: i.duration }));
-
-      if (fixedItems.length === 0) {
-        alert('Du hast noch keine festen Vorlesungen oder Übungen (VL/ZÜ/TÜ) im Wochenplan eingetragen.');
-        return;
-      }
-
-      if (cloudUrl) {
-        try {
-          await fetch(`${cleanCloudUrl(cloudUrl)}/clockit/shared_schedule.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ updatedBy: currentUser.username, items: fixedItems })
-          });
-          alert(`Dein fester Stundenplan (${fixedItems.length} Blöcke) wurde in der Cloud für deine Gruppe freigegeben! Deine Freunde können jetzt auf „📥 Gruppen-Plan laden“ klicken.`);
-          return;
-        } catch (e) {}
-      }
-
-      const code = btoa(unescape(encodeURIComponent(JSON.stringify(fixedItems))));
-      navigator.clipboard?.writeText(code);
-      prompt('Kopiere diesen Stundenplan-Code und schicke ihn deinen Freunden (für „📥 Gruppen-Plan laden“):', code);
+      const items = fixedPlanItems().map(({ day, time, subject, type, duration }) => ({ day, time, subject, type, duration }));
+      if (!items.length) return alert('Du hast noch keine festen Termine (VL/ZÜ/TÜ) im Wochenplan.');
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(items))));
+      try { await navigator.clipboard.writeText(code); alert(`Plan-Code (${items.length} Termine) wurde kopiert. Schick ihn weiter – zum Laden: „📥 Plan einfügen“.`); }
+      catch (e) { prompt('Plan-Code kopieren (Strg/Cmd + C):', code); }
     }
 
-    async function importFixedSchedule() {
-      let importedItems = null;
-
-      if (cloudUrl) {
-        try {
-          const res = await fetch(`${cleanCloudUrl(cloudUrl)}/clockit/shared_schedule.json`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.items) {
-              if (confirm(`Gruppen-Stundenplan von „${data.updatedBy}“ (${data.items.length} Vorlesungen/Übungen) übernehmen? Deine eigenen Lern-Blöcke bleiben erhalten.`)) {
-                importedItems = data.items;
-              } else {
-                return;
-              }
-            }
-          }
-        } catch (e) {}
-      }
-
-      if (!importedItems) {
-        const code = prompt('Füge hier den Stundenplan-Code von deinem Freund ein:');
-        if (!code) return;
-        try {
-          importedItems = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-        } catch (e) {
-          alert('Ungültiger Stundenplan-Code.');
-          return;
-        }
-      }
-
-      if (Array.isArray(importedItems)) {
-        const myBibBlocks = plannerItems.filter(i => !isAutoCountType(i.type));
-        const newFixed = importedItems.map((item, idx) => {
-          if (item.subject && !userSubjects.includes(item.subject)) {
-            userSubjects.push(item.subject);
-            userSubjectCodes[item.subject] = getSubjectCode(item.subject);
-            if (typeof subjectGoals[item.subject] === 'undefined') subjectGoals[item.subject] = 6;
-          }
-          return {
-            id: Date.now() + idx,
-            day: item.day,
-            time: item.time,
-            subject: item.subject,
-            type: item.type,
-            duration: item.duration,
-            done: false,
-            autoActive: true
-          };
-        });
-        populateSubjectDropdowns();
-        plannerItems = [...newFixed, ...myBibBlocks];
-        saveAndRenderPlanner();
-      }
+    function importFixedSchedule() {
+      const code = prompt('Plan-Code einfügen:');
+      if (!code) return;
+      let items;
+      try { items = JSON.parse(decodeURIComponent(escape(atob(code.trim())))); } catch (e) { items = null; }
+      if (!Array.isArray(items) || !items.every(i => DAYS.includes(i.day) && i.subject)) return alert('Ungültiger Plan-Code.');
+      if (!confirm(`${items.length} Termine laden? Deine bisherigen festen Termine (VL/ZÜ/TÜ) werden ersetzt, Lernblöcke bleiben.`)) return;
+      items.forEach(i => {
+        if (userSubjects.includes(i.subject)) return;
+        userSubjects.push(i.subject); userSubjectCodes[i.subject] = getSubjectCode(i.subject);
+        if (subjectGoals[i.subject] === undefined) subjectGoals[i.subject] = 6;
+      });
+      populateSubjectDropdowns();
+      plannerItems = [
+        ...items.map((i, n) => ({ id: Date.now() + n, day: i.day, time: i.time || '08:30', subject: i.subject, type: i.type, duration: Number(i.duration) || 90, done: false, autoActive: true })),
+        ...plannerItems.filter(i => !isAutoCountType(i.type))
+      ];
+      saveAndRenderPlanner();
     }
+
+    // Duplizieren: einen Block oder einen ganzen Tag auf andere Wochentage kopieren
+    function askTargetDays(from) {
+      const t = prompt(`Auf welche Tage kopieren? (Kürzel, z. B. „Di, Mi, Do“)\nMo Di Mi Do Fr Sa So`);
+      if (!t) return [];
+      return [...new Set(t.toLowerCase().split(/[^a-zäöü]+/).filter(Boolean).map(w => DAYS.find(d => d.toLowerCase().startsWith(w.slice(0, 2)))).filter(d => d && d !== from))];
+    }
+    function copyPlanItems(items, days) {
+      let n = 0;
+      days.forEach(day => items.forEach(i => {
+        if (plannerItems.some(p => p.day === day && p.time === i.time && p.subject === i.subject && p.type === i.type)) return;
+        plannerItems.push({ ...i, id: Date.now() + n++, day, done: false, bookedSessionId: null, autoActive: true });
+      }));
+      if (n) saveAndRenderPlanner(); else alert('Nichts kopiert (keine gültigen Tage oder schon vorhanden).');
+    }
+    function copyPlannerItem(id) { const it = plannerItems.find(i => i.id === id); if (it) copyPlanItems([it], askTargetDays(it.day)); }
+    function copyPlannerDay(day) { copyPlanItems(plannerItems.filter(i => i.day === day), askTargetDays(day)); }
     // --- ENDE TEIL 1 (Hier direkt darunter Teil 2 einfügen!) ---
     // ==========================================
     // 5. INITIALISIERUNG & NAVIGATION
@@ -2058,6 +2062,21 @@
       updateTimerDisplay();
     }
 
+    // ===== SCHNELLBEFEHLE-LINKS (iOS-Kurzbefehle): index.html?action=start | pause =====
+    (function handleDeepLink() {
+      const a = new URLSearchParams(location.search).get('action');
+      if (a !== 'start' && a !== 'pause') return;
+      let tries = 0;
+      const t = setInterval(() => {
+        if (!currentUser && ++tries < 40) return;
+        clearInterval(t);
+        history.replaceState(null, '', location.pathname);
+        if (!currentUser) return;
+        if (a === 'start' && !timerRunning && confirm('Goodnotes wurde geöffnet – Timer jetzt starten?')) startTimer();
+        if (a === 'pause' && timerRunning && confirm('Du lernst gerade nicht mehr in Goodnotes – Timer pausieren und buchen?')) pauseTimer();
+      }, 250);
+    })();
+
     function toggleTimer() {
       if (timerRunning) pauseTimer();
       else startTimer();
@@ -2100,7 +2119,11 @@
       else timerRemainingSeconds = timerPlannedSeconds;
       renderTimerUi(); saveTimerState(); persistCurrentUserData();
     }
-    function resetTimerClick() { if (confirmDiscardTimer()) resetTimer(); }
+    function resetTimerClick() {
+      if (!timerHasProgress()) return resetTimer();
+      const m = Math.round(timerElapsedSeconds() / 60);
+      if (confirm('Timer wirklich zurücksetzen?' + (m > 0 ? ' Die bisherige Zeit (' + m + ' Min) geht verloren.' : ''))) resetTimer();
+    }
 
     // „Clock it!“ – erst jetzt wird die Zeit gespeichert
     function clockIt() {
@@ -2564,7 +2587,7 @@
       el.innerHTML = `<h3 class="text-base font-semibold text-white mb-1">📚 Kurse & Fächer-Übersicht</h3>
         <p class="text-[11px] text-zinc-500 mb-4">Aktuelle Woche${fresh ? '' : ' (Stand der letzten Synchronisierung – evtl. nicht mehr aktuell)'}</p>
         <div class="space-y-3">${L.map(r => {
-          const [n, c, g, v, z, t, b] = r, sum = (v || 0) + (z || 0) + (t || 0) + (b || 0), goalMin = Math.max(60, (Number(g) || 4) * 60), mx = Math.max(goalMin, sum), p = x => ((x || 0) / mx * 100) + '%';
+          const [n, c, g, v, z, t, b] = Array.isArray(r) ? r : [r.n, r.c, r.g, r.v, r.z, r.t, r.b], sum = (v || 0) + (z || 0) + (t || 0) + (b || 0), goalMin = Math.max(60, (Number(g) || 4) * 60), mx = Math.max(goalMin, sum), p = x => ((x || 0) / mx * 100) + '%';
           return `<div class="space-y-1.5"><div class="flex items-baseline justify-between gap-2"><span class="text-xs sm:text-sm font-medium text-zinc-100 truncate">${c ? '<b class="text-emerald-400 mr-1.5">' + escHtml(c) + '</b>' : ''}${escHtml(n)}</span><div class="text-right shrink-0"><span class="text-xs sm:text-sm font-mono font-bold text-white">${formatMinutes(sum)}</span><span class="text-[11px] font-mono text-zinc-500"> / ${Number(g) || 0}h</span></div></div>
             <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden flex border border-zinc-800/80"><div style="width:${p(v)}" class="bg-blue-500 h-full"></div><div style="width:${p(z)}" class="bg-purple-500 h-full"></div><div style="width:${p(t)}" class="bg-amber-500 h-full"></div><div style="width:${p(b)}" class="bg-emerald-500 h-full"></div></div></div>`;
         }).join('')}</div>`;
@@ -3130,19 +3153,53 @@
       return { total, vorlesung, zentral, tutor, bibliothek, bySubject };
     }
 
-    function saveSession(subject, type, minutes) {
-      const newId = Date.now();
+    function saveSession(subject, type, minutes, ts, manual) {
+      const newId = ts || Date.now();
       sessions.unshift({
         id: newId,
         subject,
         type,
         minutes,
-        timestamp: new Date().toLocaleDateString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+        ...(manual && { manual: true }),
+        timestamp: new Date(newId).toLocaleDateString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
       });
       renderDashboard();
       renderGoalsTable();
       persistCurrentUserData();
       return newId;
+    }
+
+
+    // ===== ZEIT NACHTRAGEN (max. 8 h pro Tag) =====
+    const MANUAL_MAX_MIN = 480;
+    function manualRange() {
+      const from = new Date(lastScheduledMoment().getTime() + 60000), now = new Date();
+      return { from, now, min: ymd(from), max: ymd(now) };
+    }
+    function manualUsed(date) { return sessions.filter(s => s.manual && ymd(sessTs(s, new Date())) === date).reduce((a, s) => a + (s.minutes || 0), 0); }
+    function openManualModal() {
+      const r = manualRange(), d = document.getElementById('manual-date');
+      d.min = r.min; d.max = r.max; d.value = r.max;
+      populateSubjectDropdowns(); updateManualHint();
+      document.getElementById('manual-modal').classList.remove('hidden');
+    }
+    function closeManualModal() { document.getElementById('manual-modal').classList.add('hidden'); }
+    function updateManualHint() {
+      const d = document.getElementById('manual-date').value, left = Math.max(0, MANUAL_MAX_MIN - manualUsed(d));
+      document.getElementById('manual-hint').textContent = d ? `An diesem Tag noch nachtragbar: ${formatMinutes(left)}` : '';
+    }
+    function addManualSession(e) {
+      e.preventDefault();
+      const date = document.getElementById('manual-date').value, r = manualRange();
+      const mins = (parseInt(document.getElementById('manual-h').value) || 0) * 60 + (parseInt(document.getElementById('manual-m').value) || 0);
+      if (!date || date < r.min || date > r.max) return alert('Nachtragen ist nur für die aktuelle Woche bis heute möglich.');
+      if (mins < 1) return alert('Bitte eine Dauer eingeben.');
+      const left = MANUAL_MAX_MIN - manualUsed(date);
+      if (mins > left) return alert(left > 0 ? `Pro Tag können maximal 8 Stunden nachgetragen werden – an diesem Tag sind noch ${formatMinutes(left)} möglich.` : 'An diesem Tag sind bereits 8 Stunden nachgetragen – mehr geht nicht.');
+      let ts = new Date(date + 'T12:00:00').getTime();
+      ts = Math.min(Math.max(ts, r.from.getTime()), r.now.getTime());
+      saveSession(document.getElementById('manual-subject').value, document.getElementById('manual-type').value, mins, ts, true);
+      closeManualModal();
     }
 
     function deleteSession(id) {
@@ -3269,6 +3326,9 @@
       saveAndRenderPlanner();
     }
 
+    function resetPlannerClick() {
+      if (confirm('Alle Lernblöcke löschen und die festen Termine wieder aktivieren? Das kann nicht rückgängig gemacht werden.')) resetPlannerForNewWeek();
+    }
     function resetPlannerForNewWeek() {
       plannerItems = plannerItems.filter(i => i.type !== 'Bibliothek');
       plannerItems.forEach(i => {
@@ -3313,6 +3373,7 @@
               </div>
               <div class="flex items-center gap-1.5">
                 <span class="text-[11px] font-mono text-zinc-500">${dayTotalMins > 0 ? formatMinutes(dayTotalMins) : ''}</span>
+                <button onclick="copyPlannerDay('${day}')" class="w-5 h-5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white text-xs flex items-center justify-center opacity-0 group-hover/col:opacity-100 transition" title="Ganzen Tag auf andere Tage kopieren">⧉</button>
                 <button onclick="openPlanModal('${day}')" class="w-5 h-5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white text-xs flex items-center justify-center opacity-0 group-hover/col:opacity-100 transition" title="Block am ${day} hinzufügen">+</button>
               </div>
             </div>
@@ -3362,6 +3423,7 @@
                         </button>
                       `}
                       <div class="flex items-center gap-1.5">
+                        <button onclick="copyPlannerItem(${item.id})" class="text-[10px] text-zinc-500 hover:text-white" title="Auf andere Tage kopieren">⧉</button>
                         <button onclick="startTimerFromPlan(${item.id})" class="text-[10px] font-semibold text-emerald-400 hover:text-emerald-300" title="Im Timer starten">▶</button>
                         <button onclick="deletePlannerItem(${item.id})" class="text-[10px] text-zinc-500 hover:text-red-400" title="Löschen">✕</button>
                       </div>
